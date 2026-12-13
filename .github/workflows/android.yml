@@ -24,11 +24,11 @@ jobs:
         with:
           gradle-version: "8.11.1"
 
-      - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses
-
-      - name: Install Android SDK 36
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      -      - name: Locate Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls -la /usr/local/lib/android/sdk/cmdline-tools || true
+          find /usr/local/lib/android/sdk -name sdkmanager -type f 2>/dev/null
 
       - name: Build debug APK
         run: gradle assembleDebug
