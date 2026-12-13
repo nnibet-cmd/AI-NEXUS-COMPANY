@@ -1,5 +1,9 @@
 package com.ainexus.company
 
+import io.github.sceneview.SceneView
+import io.github.sceneview.math.Position
+import io.github.sceneview.math.Size
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -85,12 +89,7 @@ private fun NovatrixHQ() {
         BoxWithConstraints(
             Modifier.fillMaxSize().background(navy)
         ) {
-            Image(
-                painter = painterResource(R.drawable.novatrix_hq),
-                contentDescription = "NOVATRIX AI 3D Headquarters",
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
+            Novatrix3DScene(Modifier.fillMaxSize())
 
             Box(
                 Modifier.fillMaxSize().background(Color(0x3305101D))
@@ -282,6 +281,40 @@ private fun NovatrixHQ() {
                 )
             }
         }
+    }
+}
+
+
+@Composable
+private fun Novatrix3DScene(modifier: Modifier = Modifier) {
+    SceneView(
+        modifier = modifier,
+        autoFitContent = true
+    ) {
+        CubeNode(
+            size = Size(x = 4f, y = 0.15f, z = 3.5f),
+            position = Position(x = 0f, y = -1f, z = 0f)
+        )
+        CubeNode(
+            size = Size(x = 2.4f, y = 1.8f, z = 1.8f),
+            position = Position(x = 0f, y = 0f, z = 0f)
+        )
+        CubeNode(
+            size = Size(x = 0.7f, y = 2.5f, z = 1.8f),
+            position = Position(x = -1.5f, y = 0.35f, z = 0f)
+        )
+        CubeNode(
+            size = Size(x = 0.7f, y = 2.5f, z = 1.8f),
+            position = Position(x = 1.5f, y = 0.35f, z = 0f)
+        )
+        CubeNode(
+            size = Size(x = 1.2f, y = 0.35f, z = 2.1f),
+            position = Position(x = 0f, y = 1.05f, z = 0f)
+        )
+        CubeNode(
+            size = Size(x = 0.12f, y = 1.2f, z = 0.12f),
+            position = Position(x = 0f, y = 1.8f, z = 0f)
+        )
     }
 }
 
