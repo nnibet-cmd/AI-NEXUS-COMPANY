@@ -1,5 +1,8 @@
 package com.ainexus.company
 
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -128,19 +131,19 @@ private fun HomeScreen(
     }
 
     LazyColumn(
-        modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
+        modifier = modifier.fillMaxSize().padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(12.dp))
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text("AI NEXUS", color = cyan, fontSize = 27.sp, fontWeight = FontWeight.Black)
-                    Text("COMPANY • AI BUSINESS ECOSYSTEM", color = Color.LightGray, fontSize = 10.sp)
+                    Text("NOVATRIX AI", color = cyan, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                    Text("INTELLIGENT COMPANY HQ", color = Color.LightGray, fontSize = 10.sp)
                 }
                 LanguagePicker(language, onLanguageChange)
             }
@@ -148,26 +151,49 @@ private fun HomeScreen(
 
         item {
             Card(
+                modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = panel),
-                shape = RoundedCornerShape(20.dp)
+                shape = RoundedCornerShape(18.dp)
             ) {
-                Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(8.dp)) {
+                    Image(
+                        painter = painterResource(id = R.drawable.novatrix_hq),
+                        contentDescription = "NOVATRIX AI Headquarters",
+                        modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+                        contentScale = ContentScale.Crop
+                    )
+                    Spacer(Modifier.height(10.dp))
                     Text(
-                        if (english) "Welcome, CEO" else "مرحباً بك، المدير",
-                        fontSize = 21.sp,
-                        fontWeight = FontWeight.Bold
+                        if (english) "NOVATRIX AI • HEADQUARTERS" else "المقر الرئيسي • NOVATRIX AI",
+                        color = cyan,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
                     )
                     Text(
-                        if (english) "Your intelligent company dashboard" else "مركز قيادة شركتك الذكية",
-                        color = Color.LightGray
+                        if (english) "Founder & CEO Headquarters" else "مقر المؤسس والمدير التنفيذي",
+                        color = Color.LightGray,
+                        fontSize = 12.sp,
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
                     )
-                    Spacer(Modifier.height(16.dp))
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        StatCard("18", if (english) "Agents" else "وكيل ذكي", Modifier.weight(1f))
-                        StatCard("06", if (english) "Departments" else "إدارات", Modifier.weight(1f))
+                }
+            }
+        }
+
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = panel),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    Text(
+                        if (english) "Company overview" else "نظرة عامة على الشركة",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        StatCard("18", if (english) "Agents" else "موظف", Modifier.weight(1f))
+                        StatCard("06", if (english) "Departments" else "أقسام", Modifier.weight(1f))
                         StatCard("02", if (english) "Languages" else "لغات", Modifier.weight(1f))
                     }
                 }
@@ -176,70 +202,62 @@ private fun HomeScreen(
 
         item {
             Text(
-                if (english) "Company Departments" else "إدارات الشركة",
-                fontSize = 18.sp,
+                if (english) "Explore departments" else "استكشف أقسام الشركة",
+                fontSize = 19.sp,
                 fontWeight = FontWeight.Bold
             )
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                departments.chunked(3).forEach { group ->
+            Text(
+                if (english) "Select a department to view its team"
+                else "اضغط على أي قسم لعرض الموظفين التابعين له",
+                color = Color.LightGray,
+                fontSize = 12.sp
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                departments.drop(1).chunked(2).forEach { group ->
                     Row(
                         Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         group.forEach { department ->
+                            val label = if (english) {
+                                when (department) {
+                                    "القيادة والإدارة" -> "Leadership"
+                                    "البحث والتحليل" -> "Research"
+                                    "البرمجة والتكنولوجيا" -> "Technology"
+                                    "التسويق والمبيعات" -> "Marketing"
+                                    "الإبداع والمحتوى" -> "Creative"
+                                    else -> "Finance & Support"
+                                }
+                            } else department
+
                             FilterChip(
                                 selected = selectedDepartment == department,
-                                onClick = { onDepartmentChange(department) },
-                                label = {
-                                    Text(
-                                        if (english) {
-                                            when (department) {
-                                                "الكل" -> "All"
-                                                "القيادة والإدارة" -> "Leadership"
-                                                "البحث والتحليل" -> "Research"
-                                                "البرمجة والتكنولوجيا" -> "Technology"
-                                                "التسويق والمبيعات" -> "Marketing"
-                                                "الإبداع والمحتوى" -> "Creative"
-                                                else -> "Finance"
-                                            }
-                                        } else {
-                                            when (department) {
-                                                "الكل" -> "الكل"
-                                                "القيادة والإدارة" -> "القيادة"
-                                                "البحث والتحليل" -> "البحث"
-                                                "البرمجة والتكنولوجيا" -> "البرمجة"
-                                                "التسويق والمبيعات" -> "التسويق"
-                                                "الإبداع والمحتوى" -> "الإبداع"
-                                                else -> "المالية"
-                                            }
-                                        }
+                                onClick = {
+                                    onDepartmentChange(
+                                        if (selectedDepartment == department) "الكل" else department
                                     )
                                 },
+                                label = { Text(label, fontSize = 11.sp) },
                                 modifier = Modifier.weight(1f)
                             )
                         }
-                        if (group.size < 3) {
-                            repeat(3 - group.size) {
-                                Spacer(Modifier.weight(1f))
-                            }
-                        }
+                        if (group.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
+                FilterChip(
+                    selected = selectedDepartment == "الكل",
+                    onClick = { onDepartmentChange("الكل") },
+                    label = { Text(if (english) "All departments" else "جميع الأقسام") }
+                )
             }
         }
 
         item {
             Text(
-                if (english) "Agents Team (${visibleAgents.size})"
-                else "فريق الوكلاء (${visibleAgents.size})",
+                if (english) "Team members (${visibleAgents.size})"
+                else "موظفو القسم (${visibleAgents.size})",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold
-            )
-            Text(
-                if (english) "Tap any agent to open its workspace"
-                else "اضغط على أي وكيل لفتح صفحته الخاصة",
-                color = Color.LightGray,
-                fontSize = 12.sp
             )
         }
 
@@ -249,8 +267,7 @@ private fun HomeScreen(
 
         item {
             Text(
-                if (english) "AI NEXUS COMPANY • Foundation Version"
-                else "AI NEXUS COMPANY • النسخة التأسيسية",
+                "NOVATRIX AI • Founder & CEO",
                 color = Color.LightGray,
                 fontSize = 11.sp,
                 textAlign = TextAlign.Center,
@@ -259,7 +276,6 @@ private fun HomeScreen(
         }
     }
 }
-
 @Composable
 private fun AgentCard(
     agent: Agent,
