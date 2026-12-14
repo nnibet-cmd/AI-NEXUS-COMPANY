@@ -367,6 +367,26 @@ private fun Novatrix3DScene(modifier: Modifier = Modifier) {
             position = Position(x = 0f, y = 1.9f, z = 0f),
             materialInstance = cyanMat
         )
+
+        // Glass facade and floor divisions
+        CubeNode(size = Size(x = 2.62f, y = 0.10f, z = 0.12f), position = Position(x = 0f, y = -0.55f, z = 1.16f), materialInstance = blue)
+        CubeNode(size = Size(x = 2.62f, y = 0.10f, z = 0.12f), position = Position(x = 0f, y = 0.42f, z = 1.16f), materialInstance = blue)
+        CubeNode(size = Size(x = 2.62f, y = 0.10f, z = 0.12f), position = Position(x = 0f, y = 1.12f, z = 1.16f), materialInstance = blue)
+        CubeNode(size = Size(x = 0.10f, y = 2.45f, z = 0.13f), position = Position(x = -0.82f, y = 0.05f, z = 1.17f), materialInstance = cyanMat)
+        CubeNode(size = Size(x = 0.10f, y = 2.45f, z = 0.13f), position = Position(x = 0.82f, y = 0.05f, z = 1.17f), materialInstance = cyanMat)
+
+        // Side wing windows and roof ledges
+        CubeNode(size = Size(x = 1.28f, y = 1.45f, z = 0.08f), position = Position(x = -2.05f, y = -0.20f, z = 1.04f), materialInstance = cyanMat)
+        CubeNode(size = Size(x = 1.28f, y = 1.45f, z = 0.08f), position = Position(x = 2.05f, y = -0.20f, z = 1.04f), materialInstance = cyanMat)
+        CubeNode(size = Size(x = 1.72f, y = 0.14f, z = 2.22f), position = Position(x = -2.05f, y = 0.88f, z = 0f), materialInstance = dark)
+        CubeNode(size = Size(x = 1.72f, y = 0.14f, z = 2.22f), position = Position(x = 2.05f, y = 0.88f, z = 0f), materialInstance = dark)
+
+        // Main entrance canopy, pillars and steps
+        CubeNode(size = Size(x = 1.55f, y = 0.16f, z = 0.72f), position = Position(x = 0f, y = -1.02f, z = 1.43f), materialInstance = blue)
+        CubeNode(size = Size(x = 0.12f, y = 0.62f, z = 0.14f), position = Position(x = -0.66f, y = -1.30f, z = 1.65f), materialInstance = cyanMat)
+        CubeNode(size = Size(x = 0.12f, y = 0.62f, z = 0.14f), position = Position(x = 0.66f, y = -1.30f, z = 1.65f), materialInstance = cyanMat)
+        CubeNode(size = Size(x = 1.85f, y = 0.12f, z = 0.58f), position = Position(x = 0f, y = -1.34f, z = 1.55f), materialInstance = blue)
+        CubeNode(size = Size(x = 2.9f, y = 0.08f, z = 2.45f), position = Position(x = 0f, y = 1.02f, z = 0f), materialInstance = dark)
     }
 }
 
