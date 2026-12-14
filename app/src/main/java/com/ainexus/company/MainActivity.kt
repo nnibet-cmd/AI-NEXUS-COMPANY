@@ -146,6 +146,7 @@ private fun NovatrixHQ() {
                 HQHotspot(
                     "01",
                     if (english) "LEADERSHIP" else "القيادة",
+                    if (english) "Executive • 3 agents" else "الإدارة والاستراتيجية • 3 موظفين",
                     Modifier.align(Alignment.CenterStart)
                         .offset(x = maxWidth * 0.04f, y = maxHeight * -0.08f)
                 ) { selectedDepartment = departments[0] }
@@ -153,6 +154,7 @@ private fun NovatrixHQ() {
                 HQHotspot(
                     "02",
                     if (english) "RESEARCH" else "البحث",
+                    if (english) "Analysis • 3 agents" else "التحليل والمعلومات • 3 موظفين",
                     Modifier.align(Alignment.CenterStart)
                         .offset(x = maxWidth * 0.04f, y = maxHeight * 0.12f)
                 ) { selectedDepartment = departments[1] }
@@ -160,6 +162,7 @@ private fun NovatrixHQ() {
                 HQHotspot(
                     "03",
                     if (english) "TECHNOLOGY" else "التكنولوجيا",
+                    if (english) "Engineering • 3 agents" else "البرمجة والهندسة • 3 موظفين",
                     Modifier.align(Alignment.CenterEnd)
                         .offset(x = maxWidth * -0.04f, y = maxHeight * -0.13f)
                 ) { selectedDepartment = departments[2] }
@@ -167,6 +170,7 @@ private fun NovatrixHQ() {
                 HQHotspot(
                     "04",
                     if (english) "MARKETING" else "التسويق",
+                    if (english) "Growth • 3 agents" else "النمو والمبيعات • 3 موظفين",
                     Modifier.align(Alignment.CenterEnd)
                         .offset(x = maxWidth * -0.04f, y = maxHeight * 0.06f)
                 ) { selectedDepartment = departments[3] }
@@ -174,6 +178,7 @@ private fun NovatrixHQ() {
                 HQHotspot(
                     "05",
                     if (english) "CREATIVE" else "الإبداع",
+                    if (english) "Media • 3 agents" else "التصميم والمحتوى • 3 موظفين",
                     Modifier.align(Alignment.BottomStart)
                         .offset(x = maxWidth * 0.04f, y = maxHeight * -0.24f)
                 ) { selectedDepartment = departments[4] }
@@ -181,6 +186,7 @@ private fun NovatrixHQ() {
                 HQHotspot(
                     "06",
                     if (english) "FINANCE" else "المالية",
+                    if (english) "Finance • 3 agents" else "المالية وخدمة العملاء • 3 موظفين",
                     Modifier.align(Alignment.BottomEnd)
                         .offset(x = maxWidth * -0.04f, y = maxHeight * -0.24f)
                 ) { selectedDepartment = departments[5] }
@@ -291,29 +297,75 @@ private fun Novatrix3DScene(modifier: Modifier = Modifier) {
         modifier = modifier,
         autoFitContent = true
     ) {
+        val dark = remember(materialLoader) {
+            materialLoader.createColorInstance(
+                androidx.compose.ui.graphics.Color(0xFF071321),
+                metallic = 0.25f, roughness = 0.4f
+            )
+        }
+        val blue = remember(materialLoader) {
+            materialLoader.createColorInstance(
+                androidx.compose.ui.graphics.Color(0xFF123B5A),
+                metallic = 0.3f, roughness = 0.35f
+            )
+        }
+        val cyanMat = remember(materialLoader) {
+            materialLoader.createColorInstance(
+                androidx.compose.ui.graphics.Color(0xFF20CBE0),
+                metallic = 0.15f, roughness = 0.25f
+            )
+        }
+        val floor = remember(materialLoader) {
+            materialLoader.createColorInstance(
+                androidx.compose.ui.graphics.Color(0xFF0A1726),
+                metallic = 0f, roughness = 0.8f
+            )
+        }
+
         CubeNode(
-            size = Size(x = 4f, y = 0.15f, z = 3.5f),
-            position = Position(x = 0f, y = -1f, z = 0f)
+            size = Size(x = 7.5f, y = 0.18f, z = 5.5f),
+            position = Position(x = 0f, y = -1.25f, z = 0f),
+            materialInstance = floor
         )
         CubeNode(
-            size = Size(x = 2.4f, y = 1.8f, z = 1.8f),
-            position = Position(x = 0f, y = 0f, z = 0f)
+            size = Size(x = 2.7f, y = 2.8f, z = 2.2f),
+            position = Position(x = 0f, y = 0.05f, z = 0f),
+            materialInstance = dark
         )
         CubeNode(
-            size = Size(x = 0.7f, y = 2.5f, z = 1.8f),
-            position = Position(x = -1.5f, y = 0.35f, z = 0f)
+            size = Size(x = 1.55f, y = 2.15f, z = 2f),
+            position = Position(x = -2.05f, y = -0.25f, z = 0f),
+            materialInstance = blue
         )
         CubeNode(
-            size = Size(x = 0.7f, y = 2.5f, z = 1.8f),
-            position = Position(x = 1.5f, y = 0.35f, z = 0f)
+            size = Size(x = 1.55f, y = 2.15f, z = 2f),
+            position = Position(x = 2.05f, y = -0.25f, z = 0f),
+            materialInstance = blue
         )
         CubeNode(
-            size = Size(x = 1.2f, y = 0.35f, z = 2.1f),
-            position = Position(x = 0f, y = 1.05f, z = 0f)
+            size = Size(x = 2.15f, y = 1.65f, z = 0.06f),
+            position = Position(x = 0f, y = 0.12f, z = 1.14f),
+            materialInstance = cyanMat
         )
         CubeNode(
-            size = Size(x = 0.12f, y = 1.2f, z = 0.12f),
-            position = Position(x = 0f, y = 1.8f, z = 0f)
+            size = Size(x = 0.09f, y = 2.55f, z = 0.09f),
+            position = Position(x = -1.25f, y = 0.05f, z = 1.12f),
+            materialInstance = cyanMat
+        )
+        CubeNode(
+            size = Size(x = 0.09f, y = 2.55f, z = 0.09f),
+            position = Position(x = 1.25f, y = 0.05f, z = 1.12f),
+            materialInstance = cyanMat
+        )
+        CubeNode(
+            size = Size(x = 1.5f, y = 0.12f, z = 2.3f),
+            position = Position(x = 0f, y = 1.52f, z = 0f),
+            materialInstance = blue
+        )
+        CubeNode(
+            size = Size(x = 0.12f, y = 0.65f, z = 0.12f),
+            position = Position(x = 0f, y = 1.9f, z = 0f),
+            materialInstance = cyanMat
         )
     }
 }
@@ -322,23 +374,32 @@ private fun Novatrix3DScene(modifier: Modifier = Modifier) {
 private fun HQHotspot(
     number: String,
     label: String,
+    subtitle: String,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     Surface(
-        color = Color(0xDD09243A),
+        color = Color(0xF20B2034),
         contentColor = Color.White,
-        shape = RoundedCornerShape(13.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, cyan),
-        modifier = modifier.widthIn(min = 104.dp)
-            .clickable { onClick() }
+        shape = RoundedCornerShape(17.dp),
+        border = androidx.compose.foundation.BorderStroke(1.2.dp, cyan),
+        shadowElevation = 12.dp,
+        modifier = modifier.width(154.dp).clickable { onClick() }
     ) {
         Column(
-            Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            Modifier.padding(horizontal = 13.dp, vertical = 11.dp),
+            horizontalAlignment = Alignment.Start
         ) {
-            Text(number, color = cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(number, color = cyan, fontSize = 11.sp,
+                    fontWeight = FontWeight.Black)
+                Spacer(Modifier.width(8.dp))
+                Text("NOVATRIX • DIVISION",
+                    color = Color(0xFF9AB8C8), fontSize = 7.sp)
+            }
+            Spacer(Modifier.height(5.dp))
+            Text(label, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+            Text(subtitle, color = Color(0xFF8DDDE8), fontSize = 9.sp)
         }
     }
 }
