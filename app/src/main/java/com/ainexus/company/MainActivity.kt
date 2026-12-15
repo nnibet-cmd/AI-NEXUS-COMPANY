@@ -78,6 +78,7 @@ private fun NovatrixHQ() {
     var english by remember { mutableStateOf(false) }
     var selectedDepartment by remember { mutableStateOf<String?>(null) }
     var selectedAgent by remember { mutableStateOf<Agent?>(null) }
+    var showCEO by remember { mutableStateOf(false) }
 
     MaterialTheme(
         colorScheme = darkColorScheme(
@@ -120,11 +121,20 @@ private fun NovatrixHQ() {
                                 fontSize = 9.sp
                             )
                         }
-                        TextButton(onClick = { english = !english }) {
-                            Text(
-                                if (english) "العربية" else "ENGLISH",
-                                color = cyan
-                            )
+                        Column(horizontalAlignment = Alignment.End) {
+                            TextButton(onClick = { english = !english }) {
+                                Text(
+                                    if (english) "العربية" else "ENGLISH",
+                                    color = cyan
+                                )
+                            }
+                            TextButton(onClick = { showCEO = true }) {
+                                Text(
+                                    if (english) "CEO CONTROL" else "لوحة المدير",
+                                    color = cyan,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
                     Spacer(Modifier.height(8.dp))
@@ -285,6 +295,134 @@ private fun NovatrixHQ() {
                     english = english,
                     onBack = { selectedAgent = null }
                 )
+            }
+
+            if (showCEO && selectedAgent == null && selectedDepartment == null) {
+                Surface(
+                    color = Color(0xF2071321),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Column(
+                        Modifier.fillMaxSize().padding(18.dp)
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    if (english) "CEO CONTROL CENTER" else "لوحة تحكم المدير العام",
+                                    color = cyan,
+                                    fontSize = 19.sp,
+                                    fontWeight = FontWeight.Black
+                                )
+                                Text(
+                                    "FOUNDER & CEO • NOVATRIX AI",
+                                    color = Color.LightGray,
+                                    fontSize = 10.sp
+                                )
+                            }
+                            TextButton(onClick = { showCEO = false }) {
+                                Text(if (english) "CLOSE" else "إغلاق", color = cyan)
+                            }
+                        }
+
+                        Spacer(Modifier.height(18.dp))
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Surface(
+                                color = panel,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Column(Modifier.padding(12.dp)) {
+                                    Text("${agents.size}", color = cyan, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                                    Text(if (english) "AI AGENTS" else "موظف AI", color = Color.White, fontSize = 11.sp)
+                                }
+                            }
+                            Surface(
+                                color = panel,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Column(Modifier.padding(12.dp)) {
+                                    Text("${departments.size}", color = cyan, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                                    Text(if (english) "DEPARTMENTS" else "الأقسام", color = Color.White, fontSize = 11.sp)
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(20.dp))
+
+                        Text(
+                            if (english) "DEPARTMENT OVERVIEW" else "نظرة عامة على الأقسام",
+                            color = cyan,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        )
+                        Spacer(Modifier.height(8.dp))
+
+                        departments.forEachIndexed { index, department ->
+                            Surface(
+                                color = Color(0xFF142A3D),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
+                            ) {
+                                Row(
+                                    Modifier.padding(11.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("0${index + 1}", color = cyan, fontWeight = FontWeight.Bold)
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            if (english) department.uppercase() else department,
+                                            color = Color.White,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp
+                                        )
+                                        Text(
+                                            if (english) "${agents.count { it.dept == department }} agents"
+                                            else "${agents.count { it.dept == department }} موظفين",
+                                            color = Color.LightGray,
+                                            fontSize = 10.sp
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+
+                        Surface(
+                            color = Color(0xFF142A3D),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(Modifier.padding(13.dp)) {
+                                Text(
+                                    if (english) "SYSTEM GOVERNANCE" else "حوكمة النظام",
+                                    color = cyan,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(Modifier.height(7.dp))
+                                Text(
+                                    if (english) "AI providers: Not connected yet"
+                                    else "مزودو الذكاء الاصطناعي: غير مربوطين حالياً",
+                                    color = Color.White,
+                                    fontSize = 11.sp
+                                )
+                                Text(
+                                    if (english) "Sensitive decisions require CEO approval"
+                                    else "القرارات الحساسة والمالية تتطلب موافقتك",
+                                    color = Color.LightGray,
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
