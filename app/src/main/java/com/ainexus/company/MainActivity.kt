@@ -387,6 +387,19 @@ private fun Novatrix3DScene(modifier: Modifier = Modifier) {
         CubeNode(size = Size(x = 0.12f, y = 0.62f, z = 0.14f), position = Position(x = 0.66f, y = -1.30f, z = 1.65f), materialInstance = cyanMat)
         CubeNode(size = Size(x = 1.85f, y = 0.12f, z = 0.58f), position = Position(x = 0f, y = -1.34f, z = 1.55f), materialInstance = blue)
         CubeNode(size = Size(x = 2.9f, y = 0.08f, z = 2.45f), position = Position(x = 0f, y = 1.02f, z = 0f), materialInstance = dark)
+
+        // Grand entrance stairs
+        CubeNode(size = Size(x = 1.95f, y = 0.14f, z = 0.42f), position = Position(x = 0f, y = -1.08f, z = 1.92f), materialInstance = blue)
+        CubeNode(size = Size(x = 2.15f, y = 0.12f, z = 0.42f), position = Position(x = 0f, y = -1.13f, z = 2.32f), materialInstance = blue)
+        CubeNode(size = Size(x = 2.35f, y = 0.10f, z = 0.32f), position = Position(x = 0f, y = -1.17f, z = 2.66f), materialInstance = blue)
+
+        // Illuminated walkway edges
+        CubeNode(size = Size(x = 0.045f, y = 0.035f, z = 1.45f), position = Position(x = -1.28f, y = -1.14f, z = 2.00f), materialInstance = cyanMat)
+        CubeNode(size = Size(x = 0.045f, y = 0.035f, z = 1.45f), position = Position(x = 1.28f, y = -1.14f, z = 2.00f), materialInstance = cyanMat)
+
+        // Entrance lighting pillars
+        CubeNode(size = Size(x = 0.13f, y = 0.75f, z = 0.13f), position = Position(x = -1.48f, y = -0.78f, z = 2.05f), materialInstance = cyanMat)
+        CubeNode(size = Size(x = 0.13f, y = 0.75f, z = 0.13f), position = Position(x = 1.48f, y = -0.78f, z = 2.05f), materialInstance = cyanMat)
     }
 }
 
