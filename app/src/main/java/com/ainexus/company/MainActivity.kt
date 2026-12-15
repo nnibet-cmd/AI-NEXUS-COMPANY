@@ -79,6 +79,7 @@ private fun NovatrixHQ() {
     var selectedDepartment by remember { mutableStateOf<String?>(null) }
     var selectedAgent by remember { mutableStateOf<Agent?>(null) }
     var showCEO by remember { mutableStateOf(false) }
+    var insideHQ by remember { mutableStateOf(false) }
 
     MaterialTheme(
         colorScheme = darkColorScheme(
@@ -90,7 +91,11 @@ private fun NovatrixHQ() {
         BoxWithConstraints(
             Modifier.fillMaxSize().background(navy)
         ) {
-            Novatrix3DScene(Modifier.fillMaxSize())
+            if (insideHQ) {
+                NovatrixInteriorScene(Modifier.fillMaxSize())
+            } else {
+                Novatrix3DScene(Modifier.fillMaxSize())
+            }
 
             Box(
                 Modifier.fillMaxSize().background(Color(0x3305101D))
@@ -143,11 +148,17 @@ private fun NovatrixHQ() {
                         shape = RoundedCornerShape(20.dp)
                     ) {
                         Text(
-                            if (english) "TAP A BUILDING TO ENTER" else "اضغط على مبنى للدخول إليه",
+                            if (insideHQ) {
+                                if (english) "EXIT THE BUILDING" else "الخروج من الشركة"
+                            } else {
+                                if (english) "ENTER NOVATRIX HQ" else "ادخل إلى مقر الشركة"
+                            },
                             color = Color.White,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
+                            modifier = Modifier
+                                .clickable { insideHQ = !insideHQ }
+                                .padding(horizontal = 16.dp, vertical = 9.dp)
                         )
                     }
                 }
@@ -538,6 +549,108 @@ private fun Novatrix3DScene(modifier: Modifier = Modifier) {
         // Entrance lighting pillars
         CubeNode(size = Size(x = 0.13f, y = 0.75f, z = 0.13f), position = Position(x = -1.48f, y = -0.78f, z = 2.05f), materialInstance = cyanMat)
         CubeNode(size = Size(x = 0.13f, y = 0.75f, z = 0.13f), position = Position(x = 1.48f, y = -0.78f, z = 2.05f), materialInstance = cyanMat)
+    }
+}
+
+
+@Composable
+private fun NovatrixInteriorScene(modifier: Modifier = Modifier) {
+    SceneView(
+        modifier = modifier,
+        autoFitContent = true
+    ) {
+        val floor = remember(materialLoader) {
+            materialLoader.createColorInstance(Color(0xFF10243A), metallic = 0f, roughness = 0.8f)
+        }
+        val wall = remember(materialLoader) {
+            materialLoader.createColorInstance(Color(0xFF1A3B55), metallic = 0.15f, roughness = 0.55f)
+        }
+        val desk = remember(materialLoader) {
+            materialLoader.createColorInstance(Color(0xFF263D52), metallic = 0.25f, roughness = 0.45f)
+        }
+        val cyanMat = remember(materialLoader) {
+            materialLoader.createColorInstance(Color(0xFF20CBE0), metallic = 0.2f, roughness = 0.3f)
+        }
+
+        val uniformMat = remember(materialLoader) {
+            materialLoader.createColorInstance(Color(0xFF087FA8), metallic = 0.15f, roughness = 0.5f)
+        }
+        val skinMat = remember(materialLoader) {
+            materialLoader.createColorInstance(Color(0xFFD9A47D), metallic = 0f, roughness = 0.8f)
+        }
+
+        // أرضية المقر
+        CubeNode(
+            size = Size(8f, 0.16f, 7f),
+            position = Position(0f, -1.1f, 0f),
+            materialInstance = floor
+        )
+
+        // الجدار الخلفي والجدران الجانبية
+        CubeNode(Size(8f, 2.4f, 0.16f), Position(0f, 0.1f, -3.4f), materialInstance = wall)
+        CubeNode(Size(0.16f, 2.4f, 7f), Position(-3.9f, 0.1f, 0f), materialInstance = wall)
+        CubeNode(Size(0.16f, 2.4f, 7f), Position(3.9f, 0.1f, 0f), materialInstance = wall)
+
+        // فواصل داخلية بين مناطق العمل
+        CubeNode(Size(0.10f, 1.1f, 2.4f), Position(-1.3f, -0.55f, -1.8f), materialInstance = cyanMat)
+        CubeNode(Size(0.10f, 1.1f, 2.4f), Position(1.3f, -0.55f, -1.8f), materialInstance = cyanMat)
+        CubeNode(Size(2.5f, 1.1f, 0.10f), Position(-2.55f, -0.55f, 0.2f), materialInstance = wall)
+        CubeNode(Size(2.5f, 1.1f, 0.10f), Position(2.55f, -0.55f, 0.2f), materialInstance = wall)
+
+        // مكتب الاستقبال الأمامي
+        CubeNode(Size(2.0f, 0.35f, 0.65f), Position(0f, -0.72f, 2.35f), materialInstance = desk)
+        CubeNode(Size(1.5f, 0.06f, 0.08f), Position(0f, -0.50f, 2.35f), materialInstance = cyanMat)
+
+        // ستة مكاتب للأقسام
+        CubeNode(Size(1.15f, 0.18f, 0.65f), Position(-2.35f, -0.65f, -2.25f), materialInstance = desk)
+        CubeNode(Size(1.15f, 0.18f, 0.65f), Position(0f, -0.65f, -2.25f), materialInstance = desk)
+        CubeNode(Size(1.15f, 0.18f, 0.65f), Position(2.35f, -0.65f, -2.25f), materialInstance = desk)
+        CubeNode(Size(1.15f, 0.18f, 0.65f), Position(-2.35f, -0.65f, 0.45f), materialInstance = desk)
+        CubeNode(Size(1.15f, 0.18f, 0.65f), Position(0f, -0.65f, 0.45f), materialInstance = desk)
+        CubeNode(Size(1.15f, 0.18f, 0.65f), Position(2.35f, -0.65f, 0.45f), materialInstance = desk)
+
+        // شاشات العمل
+        CubeNode(Size(0.48f, 0.38f, 0.06f), Position(-2.35f, -0.35f, -2.48f), materialInstance = cyanMat)
+        CubeNode(Size(0.48f, 0.38f, 0.06f), Position(0f, -0.35f, -2.48f), materialInstance = cyanMat)
+        CubeNode(Size(0.48f, 0.38f, 0.06f), Position(2.35f, -0.35f, -2.48f), materialInstance = cyanMat)
+        CubeNode(Size(0.48f, 0.38f, 0.06f), Position(-2.35f, -0.35f, 0.22f), materialInstance = cyanMat)
+        CubeNode(Size(0.48f, 0.38f, 0.06f), Position(0f, -0.35f, 0.22f), materialInstance = cyanMat)
+        CubeNode(Size(0.48f, 0.38f, 0.06f), Position(2.35f, -0.35f, 0.22f), materialInstance = cyanMat)
+
+        // 18 موظفاً: مجسمات أولية بأجسام ورؤوس
+        val employeePositions = listOf(
+            Triple(-2.8f, -1.15f, -1.25f),
+            Triple(-2.35f, -1.15f, -1.25f),
+            Triple(-1.9f, -1.15f, -1.25f),
+            Triple(-0.45f, -1.15f, -1.25f),
+            Triple(0f, -1.15f, -1.25f),
+            Triple(0.45f, -1.15f, -1.25f),
+            Triple(1.9f, -1.15f, -1.25f),
+            Triple(2.35f, -1.15f, -1.25f),
+            Triple(2.8f, -1.15f, -1.25f),
+            Triple(-2.8f, -1.15f, 1.35f),
+            Triple(-2.35f, -1.15f, 1.35f),
+            Triple(-1.9f, -1.15f, 1.35f),
+            Triple(-0.45f, -1.15f, 1.35f),
+            Triple(0f, -1.15f, 1.35f),
+            Triple(0.45f, -1.15f, 1.35f),
+            Triple(1.9f, -1.15f, 1.35f),
+            Triple(2.35f, -1.15f, 1.35f),
+            Triple(2.8f, -1.15f, 1.35f)
+        )
+
+        employeePositions.forEach { (x, y, z) ->
+            CubeNode(
+                size = Size(0.24f, 0.42f, 0.20f),
+                position = Position(x, y + 0.28f, z),
+                materialInstance = uniformMat
+            )
+            CubeNode(
+                size = Size(0.20f, 0.20f, 0.20f),
+                position = Position(x, y + 0.59f, z),
+                materialInstance = skinMat
+            )
+        }
     }
 }
 
