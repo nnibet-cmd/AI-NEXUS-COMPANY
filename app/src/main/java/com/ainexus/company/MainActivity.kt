@@ -5,6 +5,13 @@ import io.github.sceneview.math.Position
 import io.github.sceneview.math.Size
 
 import android.os.Bundle
+import java.io.IOException
+import java.net.URL
+import java.net.HttpURLConnection
+import org.json.JSONObject
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -163,7 +170,7 @@ private fun NovatrixHQ() {
                     }
                 }
 
-                // نقاط دخول الأقسام فوق صورة المقر
+                if (!insideHQ) {
                 HQHotspot(
                     "01",
                     if (english) "LEADERSHIP" else "القيادة",
@@ -211,8 +218,53 @@ private fun NovatrixHQ() {
                     Modifier.align(Alignment.BottomEnd)
                         .offset(x = maxWidth * -0.04f, y = maxHeight * -0.24f)
                 ) { selectedDepartment = departments[5] }
-
-                Surface(
+            } else {
+                Column(
+                    Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = 12.dp)
+                        .width(190.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    Text(
+                        if (english) "INSIDE NOVATRIX" else "أقسام الشركة",
+                        color = cyan,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                    departments.forEachIndexed { index, department ->
+                        Surface(
+                            color = Color(0xE60B2034),
+                            contentColor = Color.White,
+                            shape = RoundedCornerShape(12.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, cyan),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { selectedDepartment = department }
+                        ) {
+                            Row(
+                                Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "0${index + 1}",
+                                    color = cyan,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Black
+                                )
+                                Spacer(Modifier.width(9.dp))
+                                Text(
+                                    department,
+                                    color = Color.White,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+                            Surface(
                     color = Color(0xDD071321),
                     shape = RoundedCornerShape(18.dp),
                     modifier = Modifier.align(Alignment.BottomCenter)
@@ -441,220 +493,6 @@ private fun NovatrixHQ() {
 
 
 @Composable
-private fun Novatrix3DScene(modifier: Modifier = Modifier) {
-    SceneView(
-        modifier = modifier,
-        autoFitContent = true
-    ) {
-        val dark = remember(materialLoader) {
-            materialLoader.createColorInstance(
-                androidx.compose.ui.graphics.Color(0xFF071321),
-                metallic = 0.25f, roughness = 0.4f
-            )
-        }
-        val blue = remember(materialLoader) {
-            materialLoader.createColorInstance(
-                androidx.compose.ui.graphics.Color(0xFF123B5A),
-                metallic = 0.3f, roughness = 0.35f
-            )
-        }
-        val cyanMat = remember(materialLoader) {
-            materialLoader.createColorInstance(
-                androidx.compose.ui.graphics.Color(0xFF20CBE0),
-                metallic = 0.15f, roughness = 0.25f
-            )
-        }
-        val floor = remember(materialLoader) {
-            materialLoader.createColorInstance(
-                androidx.compose.ui.graphics.Color(0xFF0A1726),
-                metallic = 0f, roughness = 0.8f
-            )
-        }
-
-        CubeNode(
-            size = Size(x = 7.5f, y = 0.18f, z = 5.5f),
-            position = Position(x = 0f, y = -1.25f, z = 0f),
-            materialInstance = floor
-        )
-        CubeNode(
-            size = Size(x = 2.7f, y = 2.8f, z = 2.2f),
-            position = Position(x = 0f, y = 0.05f, z = 0f),
-            materialInstance = dark
-        )
-        CubeNode(
-            size = Size(x = 1.55f, y = 2.15f, z = 2f),
-            position = Position(x = -2.05f, y = -0.25f, z = 0f),
-            materialInstance = blue
-        )
-        CubeNode(
-            size = Size(x = 1.55f, y = 2.15f, z = 2f),
-            position = Position(x = 2.05f, y = -0.25f, z = 0f),
-            materialInstance = blue
-        )
-        CubeNode(
-            size = Size(x = 2.15f, y = 1.65f, z = 0.06f),
-            position = Position(x = 0f, y = 0.12f, z = 1.14f),
-            materialInstance = cyanMat
-        )
-        CubeNode(
-            size = Size(x = 0.09f, y = 2.55f, z = 0.09f),
-            position = Position(x = -1.25f, y = 0.05f, z = 1.12f),
-            materialInstance = cyanMat
-        )
-        CubeNode(
-            size = Size(x = 0.09f, y = 2.55f, z = 0.09f),
-            position = Position(x = 1.25f, y = 0.05f, z = 1.12f),
-            materialInstance = cyanMat
-        )
-        CubeNode(
-            size = Size(x = 1.5f, y = 0.12f, z = 2.3f),
-            position = Position(x = 0f, y = 1.52f, z = 0f),
-            materialInstance = blue
-        )
-        CubeNode(
-            size = Size(x = 0.12f, y = 0.65f, z = 0.12f),
-            position = Position(x = 0f, y = 1.9f, z = 0f),
-            materialInstance = cyanMat
-        )
-
-        // Glass facade and floor divisions
-        CubeNode(size = Size(x = 2.62f, y = 0.10f, z = 0.12f), position = Position(x = 0f, y = -0.55f, z = 1.16f), materialInstance = blue)
-        CubeNode(size = Size(x = 2.62f, y = 0.10f, z = 0.12f), position = Position(x = 0f, y = 0.42f, z = 1.16f), materialInstance = blue)
-        CubeNode(size = Size(x = 2.62f, y = 0.10f, z = 0.12f), position = Position(x = 0f, y = 1.12f, z = 1.16f), materialInstance = blue)
-        CubeNode(size = Size(x = 0.10f, y = 2.45f, z = 0.13f), position = Position(x = -0.82f, y = 0.05f, z = 1.17f), materialInstance = cyanMat)
-        CubeNode(size = Size(x = 0.10f, y = 2.45f, z = 0.13f), position = Position(x = 0.82f, y = 0.05f, z = 1.17f), materialInstance = cyanMat)
-
-        // Side wing windows and roof ledges
-        CubeNode(size = Size(x = 1.28f, y = 1.45f, z = 0.08f), position = Position(x = -2.05f, y = -0.20f, z = 1.04f), materialInstance = cyanMat)
-        CubeNode(size = Size(x = 1.28f, y = 1.45f, z = 0.08f), position = Position(x = 2.05f, y = -0.20f, z = 1.04f), materialInstance = cyanMat)
-        CubeNode(size = Size(x = 1.72f, y = 0.14f, z = 2.22f), position = Position(x = -2.05f, y = 0.88f, z = 0f), materialInstance = dark)
-        CubeNode(size = Size(x = 1.72f, y = 0.14f, z = 2.22f), position = Position(x = 2.05f, y = 0.88f, z = 0f), materialInstance = dark)
-
-        // Main entrance canopy, pillars and steps
-        CubeNode(size = Size(x = 1.55f, y = 0.16f, z = 0.72f), position = Position(x = 0f, y = -1.02f, z = 1.43f), materialInstance = blue)
-        CubeNode(size = Size(x = 0.12f, y = 0.62f, z = 0.14f), position = Position(x = -0.66f, y = -1.30f, z = 1.65f), materialInstance = cyanMat)
-        CubeNode(size = Size(x = 0.12f, y = 0.62f, z = 0.14f), position = Position(x = 0.66f, y = -1.30f, z = 1.65f), materialInstance = cyanMat)
-        CubeNode(size = Size(x = 1.85f, y = 0.12f, z = 0.58f), position = Position(x = 0f, y = -1.34f, z = 1.55f), materialInstance = blue)
-        CubeNode(size = Size(x = 2.9f, y = 0.08f, z = 2.45f), position = Position(x = 0f, y = 1.02f, z = 0f), materialInstance = dark)
-
-        // Grand entrance stairs
-        CubeNode(size = Size(x = 1.95f, y = 0.14f, z = 0.42f), position = Position(x = 0f, y = -1.08f, z = 1.92f), materialInstance = blue)
-        CubeNode(size = Size(x = 2.15f, y = 0.12f, z = 0.42f), position = Position(x = 0f, y = -1.13f, z = 2.32f), materialInstance = blue)
-        CubeNode(size = Size(x = 2.35f, y = 0.10f, z = 0.32f), position = Position(x = 0f, y = -1.17f, z = 2.66f), materialInstance = blue)
-
-        // Illuminated walkway edges
-        CubeNode(size = Size(x = 0.045f, y = 0.035f, z = 1.45f), position = Position(x = -1.28f, y = -1.14f, z = 2.00f), materialInstance = cyanMat)
-        CubeNode(size = Size(x = 0.045f, y = 0.035f, z = 1.45f), position = Position(x = 1.28f, y = -1.14f, z = 2.00f), materialInstance = cyanMat)
-
-        // Entrance lighting pillars
-        CubeNode(size = Size(x = 0.13f, y = 0.75f, z = 0.13f), position = Position(x = -1.48f, y = -0.78f, z = 2.05f), materialInstance = cyanMat)
-        CubeNode(size = Size(x = 0.13f, y = 0.75f, z = 0.13f), position = Position(x = 1.48f, y = -0.78f, z = 2.05f), materialInstance = cyanMat)
-    }
-}
-
-
-@Composable
-private fun NovatrixInteriorScene(modifier: Modifier = Modifier) {
-    SceneView(
-        modifier = modifier,
-        autoFitContent = true
-    ) {
-        val floor = remember(materialLoader) {
-            materialLoader.createColorInstance(Color(0xFF10243A), metallic = 0f, roughness = 0.8f)
-        }
-        val wall = remember(materialLoader) {
-            materialLoader.createColorInstance(Color(0xFF1A3B55), metallic = 0.15f, roughness = 0.55f)
-        }
-        val desk = remember(materialLoader) {
-            materialLoader.createColorInstance(Color(0xFF263D52), metallic = 0.25f, roughness = 0.45f)
-        }
-        val cyanMat = remember(materialLoader) {
-            materialLoader.createColorInstance(Color(0xFF20CBE0), metallic = 0.2f, roughness = 0.3f)
-        }
-
-        val uniformMat = remember(materialLoader) {
-            materialLoader.createColorInstance(Color(0xFF087FA8), metallic = 0.15f, roughness = 0.5f)
-        }
-        val skinMat = remember(materialLoader) {
-            materialLoader.createColorInstance(Color(0xFFD9A47D), metallic = 0f, roughness = 0.8f)
-        }
-
-        // أرضية المقر
-        CubeNode(
-            size = Size(8f, 0.16f, 7f),
-            position = Position(0f, -1.1f, 0f),
-            materialInstance = floor
-        )
-
-        // الجدار الخلفي والجدران الجانبية
-        CubeNode(Size(8f, 2.4f, 0.16f), Position(0f, 0.1f, -3.4f), materialInstance = wall)
-        CubeNode(Size(0.16f, 2.4f, 7f), Position(-3.9f, 0.1f, 0f), materialInstance = wall)
-        CubeNode(Size(0.16f, 2.4f, 7f), Position(3.9f, 0.1f, 0f), materialInstance = wall)
-
-        // فواصل داخلية بين مناطق العمل
-        CubeNode(Size(0.10f, 1.1f, 2.4f), Position(-1.3f, -0.55f, -1.8f), materialInstance = cyanMat)
-        CubeNode(Size(0.10f, 1.1f, 2.4f), Position(1.3f, -0.55f, -1.8f), materialInstance = cyanMat)
-        CubeNode(Size(2.5f, 1.1f, 0.10f), Position(-2.55f, -0.55f, 0.2f), materialInstance = wall)
-        CubeNode(Size(2.5f, 1.1f, 0.10f), Position(2.55f, -0.55f, 0.2f), materialInstance = wall)
-
-        // مكتب الاستقبال الأمامي
-        CubeNode(Size(2.0f, 0.35f, 0.65f), Position(0f, -0.72f, 2.35f), materialInstance = desk)
-        CubeNode(Size(1.5f, 0.06f, 0.08f), Position(0f, -0.50f, 2.35f), materialInstance = cyanMat)
-
-        // ستة مكاتب للأقسام
-        CubeNode(Size(1.15f, 0.18f, 0.65f), Position(-2.35f, -0.65f, -2.25f), materialInstance = desk)
-        CubeNode(Size(1.15f, 0.18f, 0.65f), Position(0f, -0.65f, -2.25f), materialInstance = desk)
-        CubeNode(Size(1.15f, 0.18f, 0.65f), Position(2.35f, -0.65f, -2.25f), materialInstance = desk)
-        CubeNode(Size(1.15f, 0.18f, 0.65f), Position(-2.35f, -0.65f, 0.45f), materialInstance = desk)
-        CubeNode(Size(1.15f, 0.18f, 0.65f), Position(0f, -0.65f, 0.45f), materialInstance = desk)
-        CubeNode(Size(1.15f, 0.18f, 0.65f), Position(2.35f, -0.65f, 0.45f), materialInstance = desk)
-
-        // شاشات العمل
-        CubeNode(Size(0.48f, 0.38f, 0.06f), Position(-2.35f, -0.35f, -2.48f), materialInstance = cyanMat)
-        CubeNode(Size(0.48f, 0.38f, 0.06f), Position(0f, -0.35f, -2.48f), materialInstance = cyanMat)
-        CubeNode(Size(0.48f, 0.38f, 0.06f), Position(2.35f, -0.35f, -2.48f), materialInstance = cyanMat)
-        CubeNode(Size(0.48f, 0.38f, 0.06f), Position(-2.35f, -0.35f, 0.22f), materialInstance = cyanMat)
-        CubeNode(Size(0.48f, 0.38f, 0.06f), Position(0f, -0.35f, 0.22f), materialInstance = cyanMat)
-        CubeNode(Size(0.48f, 0.38f, 0.06f), Position(2.35f, -0.35f, 0.22f), materialInstance = cyanMat)
-
-        // 18 موظفاً: مجسمات أولية بأجسام ورؤوس
-        val employeePositions = listOf(
-            Triple(-2.8f, -1.15f, -1.25f),
-            Triple(-2.35f, -1.15f, -1.25f),
-            Triple(-1.9f, -1.15f, -1.25f),
-            Triple(-0.45f, -1.15f, -1.25f),
-            Triple(0f, -1.15f, -1.25f),
-            Triple(0.45f, -1.15f, -1.25f),
-            Triple(1.9f, -1.15f, -1.25f),
-            Triple(2.35f, -1.15f, -1.25f),
-            Triple(2.8f, -1.15f, -1.25f),
-            Triple(-2.8f, -1.15f, 1.35f),
-            Triple(-2.35f, -1.15f, 1.35f),
-            Triple(-1.9f, -1.15f, 1.35f),
-            Triple(-0.45f, -1.15f, 1.35f),
-            Triple(0f, -1.15f, 1.35f),
-            Triple(0.45f, -1.15f, 1.35f),
-            Triple(1.9f, -1.15f, 1.35f),
-            Triple(2.35f, -1.15f, 1.35f),
-            Triple(2.8f, -1.15f, 1.35f)
-        )
-
-        employeePositions.forEach { (x, y, z) ->
-            CubeNode(
-                size = Size(0.24f, 0.42f, 0.20f),
-                position = Position(x, y + 0.28f, z),
-                materialInstance = uniformMat
-            )
-            CubeNode(
-                size = Size(0.20f, 0.20f, 0.20f),
-                position = Position(x, y + 0.59f, z),
-                materialInstance = skinMat
-            )
-        }
-    }
-}
-
-@Composable
 private fun HQHotspot(
     number: String,
     label: String,
@@ -696,6 +534,84 @@ private fun SmallStat(value: String, label: String) {
     }
 }
 
+
+private fun getAgentId(name: String): String = when (name) {
+    "CEO Agent" -> "ceo"
+    "Strategy Agent" -> "strategy"
+    "Operations Agent" -> "operations"
+    "Research Agent" -> "research"
+    "Data Analyst Agent" -> "data_analyst"
+    "Intelligence Agent" -> "intelligence"
+    "Programmer Agent" -> "programmer"
+    "Architect Agent" -> "architect"
+    "QA Agent" -> "qa"
+    "Marketing Agent" -> "marketing"
+    "Ads Agent" -> "ads"
+    "Sales Agent" -> "sales"
+    "Writer Agent" -> "writer"
+    "Designer Agent" -> "designer"
+    "Video Agent" -> "video"
+    "Finance Agent" -> "finance"
+    "Customer Support Agent" -> "customer_support"
+    "Business Development Agent" -> "business_development"
+    else -> "ceo"
+}
+
+private suspend fun askNovatrixGemini(
+    agentId: String,
+    message: String
+): String = withContext(Dispatchers.IO) {
+    val connection = (URL("http://127.0.0.1:3000/api/chat")
+        .openConnection() as HttpURLConnection)
+
+    try {
+        connection.requestMethod = "POST"
+        connection.connectTimeout = 15000
+        connection.readTimeout = 90000
+        connection.doOutput = true
+        connection.setRequestProperty(
+            "Content-Type",
+            "application/json; charset=utf-8"
+        )
+
+        val payload = JSONObject()
+            .put("agentId", agentId)
+            .put("provider", "gemini")
+            .put("message", message)
+            .toString()
+
+        connection.outputStream.use {
+            it.write(payload.toByteArray(Charsets.UTF_8))
+        }
+
+        val status = connection.responseCode
+        val stream = if (status in 200..299) {
+            connection.inputStream
+        } else {
+            connection.errorStream
+        }
+
+        val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+
+        if (status !in 200..299) {
+            val error = try {
+                JSONObject(response).optString("error", response)
+            } catch (_: Exception) {
+                response
+            }
+            throw IOException("Server error $status: $error")
+        }
+
+        val answer = JSONObject(response).optString("answer")
+        if (answer.isBlank()) {
+            throw IOException("Gemini returned an empty answer")
+        }
+        answer
+    } finally {
+        connection.disconnect()
+    }
+}
+
 @Composable
 private fun BoxScope.AgentWorkspace(
     agent: Agent,
@@ -703,7 +619,10 @@ private fun BoxScope.AgentWorkspace(
     onBack: () -> Unit
 ) {
     var taskInput by remember(agent.name) { mutableStateOf("") }
-    val tasks = remember(agent.name) { mutableStateListOf<String>() }
+    var answer by remember(agent.name) { mutableStateOf("") }
+    var error by remember(agent.name) { mutableStateOf("") }
+    var loading by remember(agent.name) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     Surface(
         color = panel,
@@ -712,9 +631,15 @@ private fun BoxScope.AgentWorkspace(
             .fillMaxWidth()
             .heightIn(min = 400.dp, max = 650.dp)
     ) {
-        Column(Modifier.padding(18.dp)) {
+        Column(
+            Modifier.padding(18.dp)
+        ) {
             TextButton(onClick = onBack) {
-                Text(if (english) "← BACK TO DEPARTMENT" else "→ الرجوع للقسم", color = cyan)
+                Text(
+                    if (english) "← BACK TO DEPARTMENT"
+                    else "→ الرجوع للقسم",
+                    color = cyan
+                )
             }
 
             Text("NOVATRIX AI", color = cyan, fontWeight = FontWeight.Black)
@@ -729,10 +654,12 @@ private fun BoxScope.AgentWorkspace(
             Text(agent.name, color = Color.LightGray)
             Text(agent.dept, color = cyan, fontSize = 12.sp)
 
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(14.dp))
+
             Text(
-                if (english) "WORKSPACE" else "مساحة عمل الموظف",
-                color = Color.White,
+                if (english) "GEMINI AI WORKSPACE"
+                else "مساحة العمل بالذكاء الاصطناعي",
+                color = cyan,
                 fontWeight = FontWeight.Bold
             )
 
@@ -740,46 +667,85 @@ private fun BoxScope.AgentWorkspace(
                 value = taskInput,
                 onValueChange = { taskInput = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(if (english) "Task description" else "وصف المهمة") }
+                label = {
+                    Text(
+                        if (english) "Write your request"
+                        else "اكتب طلبك للموظف"
+                    )
+                },
+                enabled = !loading
             )
 
             Spacer(Modifier.height(8.dp))
 
             Button(
                 onClick = {
-                    if (taskInput.isNotBlank()) {
-                        tasks.add(taskInput.trim())
-                        taskInput = ""
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(if (english) "ADD TASK" else "إضافة المهمة")
-            }
+                    val message = taskInput.trim()
+                    if (message.isNotEmpty() && !loading) {
+                        loading = true
+                        error = ""
+                        answer = ""
+                        taskInput = message
 
-            Text(
-                if (english) "TASKS (${tasks.size})" else "المهام (${tasks.size})",
-                color = cyan,
-                modifier = Modifier.padding(top = 14.dp)
-            )
-
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(tasks) { task ->
-                    Surface(
-                        color = Color(0xFF1A344B),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(Modifier.padding(12.dp)) {
-                            Text(task, color = Color.White)
-                            Text(
-                                if (english) "Created • Not executed yet"
-                                else "تم الإنشاء • لم تنفذ بعد",
-                                color = cyan,
-                                fontSize = 10.sp
-                            )
+                        scope.launch {
+                            try {
+                                answer = askNovatrixGemini(
+                                    getAgentId(agent.name),
+                                    message
+                                )
+                            } catch (e: Exception) {
+                                error = e.message ?: "Connection failed"
+                            } finally {
+                                loading = false
+                            }
                         }
                     }
+                },
+                enabled = taskInput.isNotBlank() && !loading,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    when {
+                        loading -> if (english) "CONNECTING TO GEMINI..."
+                                    else "جاري الاتصال بـ Gemini..."
+                        english -> "SEND TO GEMINI"
+                        else -> "إرسال إلى Gemini"
+                    }
+                )
+            }
+
+            if (loading) {
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = cyan
+                )
+            }
+
+            if (error.isNotBlank()) {
+                Text(
+                    error,
+                    color = Color(0xFFFF7777),
+                    modifier = Modifier.padding(top = 10.dp)
+                )
+            }
+
+            if (answer.isNotBlank()) {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    if (english) "AI RESPONSE" else "جواب الموظف الذكي",
+                    color = cyan,
+                    fontWeight = FontWeight.Bold
+                )
+                Surface(
+                    color = Color(0xFF1A344B),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        answer,
+                        color = Color.White,
+                        modifier = Modifier.padding(14.dp)
+                    )
                 }
             }
         }
