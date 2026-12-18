@@ -373,6 +373,11 @@ private fun NovatrixHQ() {
                 var workspaceTasks by remember { mutableStateOf<List<NovatrixTask>>(emptyList()) }
                 var workspaceLoading by remember { mutableStateOf(false) }
                 var workspaceError by remember { mutableStateOf("") }
+                var orchestrationInput by remember { mutableStateOf("") }
+                var orchestrationLoading by remember { mutableStateOf(false) }
+                var orchestrationMessage by remember { mutableStateOf("") }
+                var orchestrationError by remember { mutableStateOf("") }
+                var orchestrationTasks by remember { mutableStateOf<List<NovatrixTask>>(emptyList()) }
                 val ceoScope = rememberCoroutineScope()
 
                 LaunchedEffect(Unit) {
@@ -433,6 +438,146 @@ private fun NovatrixHQ() {
                             }
                             TextButton(onClick = { showCEO = false }) {
                                 Text(if (english) "CLOSE" else "إغلاق", color = cyan)
+                            }
+                        }
+
+                        Surface(
+                            color = Color(0xFF102B40),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(Modifier.padding(13.dp)) {
+                                Text(
+                                    if (english) "CEO MULTI-AGENT COMMAND"
+                                    else "مركز أوامر المدير التنفيذي",
+                                    color = cyan,
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 14.sp
+                                )
+                                Text(
+                                    if (english) "Describe a goal. CEO selects and delegates it to the best agents."
+                                    else "اكتب الهدف، والمدير التنفيذي يختار الوكلاء المناسبين ويوزع عليهم المهام.",
+                                    color = Color.LightGray,
+                                    fontSize = 10.sp
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                OutlinedTextField(
+                                    value = orchestrationInput,
+                                    onValueChange = { orchestrationInput = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    enabled = !orchestrationLoading,
+                                    minLines = 2,
+                                    maxLines = 4,
+                                    label = {
+                                        Text(if (english) "Company task / goal" else "المهمة أو الهدف ديال الشركة")
+                                    }
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                Button(
+                                    onClick = {
+                                        val request = orchestrationInput.trim()
+                                        if (request.isNotEmpty() && !orchestrationLoading) {
+                                            orchestrationLoading = true
+                                            orchestrationError = ""
+                                            orchestrationMessage = ""
+                                            orchestrationTasks = emptyList()
+                                            ceoScope.launch {
+                                                try {
+                                                    val response = submitNovatrixOrchestration(request)
+                                                    val approvalRequired = response.optBoolean("approvalRequired", false)
+                                                    if (approvalRequired) {
+                                                        orchestrationMessage =
+                                                            if (english) "Waiting for your approval before CEO can delegate."
+                                                            else "المهمة كتسنى موافقتك قبل ما المدير يوزعها."
+                                                    } else {
+                                                        val array = response.optJSONArray("delegatedTasks")
+                                                        val parsedTasks = mutableListOf<NovatrixTask>()
+                                                        if (array != null) {
+                                                            for (i in 0 until array.length()) {
+                                                                val item = array.optJSONObject(i) ?: continue
+                                                                parsedTasks.add(
+                                                                    NovatrixTask(
+                                                                        id = item.optString("id"),
+                                                                        agentId = item.optString("agentId"),
+                                                                        message = item.optString("message"),
+                                                                        status = item.optString("status", "UNKNOWN"),
+                                                                        result = item.optString("result").takeIf { it.isNotBlank() },
+                                                                        error = item.optString("error").takeIf { it.isNotBlank() },
+                                                                        approvalRequired = item.optBoolean("approvalRequired", false)
+                                                                    )
+                                                                )
+                                                            }
+                                                        }
+                                                        orchestrationTasks = parsedTasks
+                                                        liveTasks = loadNovatrixTasks()
+                                                        auditEntries = loadNovatrixAudit()
+                                                        workspaceTasks = loadNovatrixAgentWorkspace(selectedWorkspaceAgent)
+                                                        orchestrationMessage =
+                                                            if (english) "CEO delegated ${parsedTasks.size} task(s). Results are shown below."
+                                                            else "المدير وزع ${parsedTasks.size} مهمة. النتائج باينة لتحت."
+                                                    }
+                                                } catch (e: Exception) {
+                                                    orchestrationError = e.message ?: "CEO orchestration failed"
+                                                } finally {
+                                                    orchestrationLoading = false
+                                                }
+                                            }
+                                        }
+                                    },
+                                    enabled = orchestrationInput.isNotBlank() && !orchestrationLoading,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        when {
+                                            orchestrationLoading -> if (english) "CEO IS DELEGATING..." else "المدير كيوزع المهام..."
+                                            english -> "EXECUTE CEO DELEGATION"
+                                            else -> "نفّذ ووزّع المهمة"
+                                        }
+                                    )
+                                }
+                                if (orchestrationLoading) {
+                                    LinearProgressIndicator(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        color = cyan
+                                    )
+                                }
+                                if (orchestrationMessage.isNotBlank()) {
+                                    Text(orchestrationMessage, color = Color(0xFF62D99A), fontSize = 10.sp)
+                                }
+                                if (orchestrationError.isNotBlank()) {
+                                    Text(orchestrationError, color = Color(0xFFFF8888), fontSize = 10.sp)
+                                }
+                                orchestrationTasks.forEach { task ->
+                                    Surface(
+                                        color = Color(0xFF1A344B),
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(Modifier.padding(9.dp)) {
+                                            Text(
+                                                "${task.agentId.uppercase()} • ${task.status}",
+                                                color = cyan,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 10.sp
+                                            )
+                                            Text(task.message, color = Color.White, fontSize = 10.sp)
+                                            task.result?.let {
+                                                Text(it.take(500), color = Color(0xFFB9DCCB), fontSize = 9.sp)
+                                            }
+                                            task.error?.let {
+                                                Text(it, color = Color(0xFFFF8888), fontSize = 9.sp)
+                                            }
+                                            if (task.approvalRequired) {
+                                                Text(
+                                                    if (english) "OWNER APPROVAL REQUIRED"
+                                                    else "تتطلب موافقة المالك",
+                                                    color = Color(0xFFFFC857),
+                                                    fontSize = 9.sp
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
 
@@ -1134,6 +1279,44 @@ private suspend fun loadNovatrixProviders(): List<NovatrixProvider> =
                     model = item.optString("model", "unknown")
                 )
             }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+private suspend fun submitNovatrixOrchestration(message: String): JSONObject =
+    withContext(Dispatchers.IO) {
+        val connection = URL("http://127.0.0.1:3000/api/ceo/orchestrate")
+            .openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 15000
+            connection.readTimeout = 300000
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+
+            val payload = JSONObject()
+                .put("message", message)
+                .put("provider", "gemini")
+                .toString()
+
+            connection.outputStream.use {
+                it.write(payload.toByteArray(Charsets.UTF_8))
+            }
+
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val json = try {
+                JSONObject(response)
+            } catch (_: Exception) {
+                throw IOException("Invalid CEO response from server")
+            }
+
+            if (status !in 200..299) {
+                throw IOException(json.optString("error", "CEO server error $status"))
+            }
+            json
         } finally {
             connection.disconnect()
         }
