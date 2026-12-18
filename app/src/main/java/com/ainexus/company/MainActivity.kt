@@ -369,6 +369,7 @@ private fun NovatrixHQ() {
                 var providerError by remember { mutableStateOf("") }
                 var auditEntries by remember { mutableStateOf<List<NovatrixAuditEntry>>(emptyList()) }
                 var auditError by remember { mutableStateOf("") }
+                var selectedWorkspaceAgent by remember { mutableStateOf("ceo") }
                 val ceoScope = rememberCoroutineScope()
 
                 LaunchedEffect(Unit) {
@@ -536,6 +537,148 @@ private fun NovatrixHQ() {
                                             fontSize = 8.sp,
                                             maxLines = 2
                                         )
+                                    }
+                                }
+                            }
+                        }
+
+                        // Individual workspace for each of the 18 agents.
+                        val workspaceAgents = listOf(
+                            "ceo" to "CEO",
+                            "strategy" to "Strategy",
+                            "operations" to "Operations",
+                            "research" to "Research",
+                            "data_analyst" to "Data Analyst",
+                            "intelligence" to "Intelligence",
+                            "programmer" to "Programmer",
+                            "architect" to "Architect",
+                            "qa" to "QA",
+                            "marketing" to "Marketing",
+                            "ads" to "Ads",
+                            "sales" to "Sales",
+                            "writer" to "Writer",
+                            "designer" to "Designer",
+                            "video" to "Video",
+                            "finance" to "Finance",
+                            "customer_support" to "Customer Support",
+                            "business_development" to "Business Development"
+                        )
+                        val agentTasks = liveTasks.filter {
+                            it.agentId == selectedWorkspaceAgent
+                        }
+
+                        Text(
+                            if (english) "AGENT WORKSPACES • 18 AI EMPLOYEES"
+                            else "مساحات عمل الوكلاء • 18 موظفاً ذكياً",
+                            color = cyan,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
+
+                        Text(
+                            if (english) "SELECT AN AGENT"
+                            else "اختر الوكيل",
+                            color = Color.LightGray,
+                            fontSize = 10.sp
+                        )
+
+                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            workspaceAgents.chunked(6).forEach { group ->
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    group.forEach { (id, label) ->
+                                        val selected = selectedWorkspaceAgent == id
+                                        Surface(
+                                            color = if (selected) Color(0xFF15516A) else panel,
+                                            shape = RoundedCornerShape(8.dp),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clickable { selectedWorkspaceAgent = id }
+                                        ) {
+                                            Text(
+                                                label,
+                                                color = if (selected) Color.White else Color.LightGray,
+                                                fontSize = 8.sp,
+                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                                modifier = Modifier.padding(vertical = 9.dp, horizontal = 2.dp)
+                                            )
+                                        }
+                                    }
+                                    repeat(6 - group.size) {
+                                        Spacer(Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            val workspaceStats = listOf(
+                                Triple(agentTasks.size, if (english) "TOTAL" else "المجموع", cyan),
+                                Triple(agentTasks.count { it.status == "COMPLETED" }, if (english) "DONE" else "مكتملة", Color(0xFF62D99A)),
+                                Triple(agentTasks.count { it.status == "RUNNING" }, if (english) "RUNNING" else "جارية", Color(0xFFFFC857)),
+                                Triple(agentTasks.count { it.status == "PENDING_APPROVAL" }, if (english) "WAITING" else "تنتظر", Color(0xFFFFB45C))
+                            )
+                            workspaceStats.forEach { stat ->
+                                Surface(
+                                    color = panel,
+                                    shape = RoundedCornerShape(9.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Column(Modifier.padding(7.dp)) {
+                                        Text(
+                                            stat.first.toString(),
+                                            color = stat.third,
+                                            fontSize = 18.sp,
+                                            fontWeight = FontWeight.Black
+                                        )
+                                        Text(stat.second, color = Color.White, fontSize = 8.sp)
+                                    }
+                                }
+                            }
+                        }
+
+                        Text(
+                            if (english) "WORKSPACE TASKS" else "مهام الوكيل المحدد",
+                            color = cyan,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp
+                        )
+
+                        if (agentTasks.isEmpty()) {
+                            Text(
+                                if (english) "No tasks assigned to this agent yet"
+                                else "لا توجد مهام مسجلة لهذا الوكيل حالياً",
+                                color = Color.LightGray,
+                                fontSize = 10.sp
+                            )
+                        }
+
+                        agentTasks.take(8).forEach { task ->
+                            Surface(
+                                color = Color(0xFF142A3D),
+                                shape = RoundedCornerShape(9.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(Modifier.padding(8.dp)) {
+                                    Text(
+                                        task.status,
+                                        color = cyan,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 9.sp
+                                    )
+                                    Text(
+                                        task.message.take(180),
+                                        color = Color.White,
+                                        fontSize = 10.sp
+                                    )
+                                    task.result?.takeIf { it.isNotBlank() }?.let {
+                                        Text(it.take(260), color = Color(0xFFB9DCCB), fontSize = 9.sp)
+                                    }
+                                    task.error?.takeIf { it.isNotBlank() }?.let {
+                                        Text(it.take(160), color = Color(0xFFFF8888), fontSize = 9.sp)
                                     }
                                 }
                             }
