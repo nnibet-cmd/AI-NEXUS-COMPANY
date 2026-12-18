@@ -97,38 +97,51 @@ app.get("/api/providers", (_req, res) => {
 });
 
 app.post("/api/chat", async (req, res) => {
-  try {
-    const { message, agentId, provider } = req.body as {
-      message?: string;
-      agentId?: AgentId;
-      provider?: Provider;
-    };
+  const { message, agentId, provider } = req.body as {
+    message?: string;
+    agentId?: AgentId;
+    provider?: Provider;
+  };
 
-    if (!message || typeof message !== "string" || message.length > 12000) {
-      return res.status(400).json({ error: "message is required and must be under 12000 characters" });
-    }
-
-    const agent = agents.find(item => item.id === (agentId || "ceo"));
-    if (!agent) return res.status(400).json({ error: "Unknown agentId" });
-
-    const selectedProvider = provider || "gemini";
-    if (!["gemini", "openai", "openrouter"].includes(selectedProvider)) {
-      return res.status(400).json({ error: "Unknown provider" });
-    }
-
-    const answer = await generateWithProvider(
-      selectedProvider,
-      `${agent.instruction}\nRespond in the same language as the user. Be accurate; do not claim actions you did not perform.`,
-      message
-    );
-
-    return res.json({ agentId: agent.id, provider: selectedProvider, answer });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Unexpected server error";
-    return res.status(502).json({ error: message });
+  if (!message || typeof message !== "string" || !message.trim() || message.length > 12000) {
+    return res.status(400).json({ error: "A valid message is required (maximum 12000 characters)" });
   }
-});
 
+  const agent = agents.find(item => item.id === (agentId || "ceo"));
+  if (!agent) return res.status(400).json({ error: "Unknown agentId" });
+
+  const selectedProvider = provider || "gemini";
+  if (!["gemini", "openai", "openrouter"].includes(selectedProvider)) {
+    return res.status(400).json({ error: "Unknown provider" });
+  }
+
+  // Chat and task requests share one policy so sensitive requests cannot bypass owner approval.
+  const task = createTask(agent.id, message.trim(), selectedProvider);
+
+  if (task.status === "PENDING_APPROVAL") {
+    return res.status(202).json({
+      agentId: agent.id,
+      provider: selectedProvider,
+      approvalRequired: true,
+      task
+    });
+  }
+
+  const result = await executeTask(task.id);
+  if (!result) return res.status(500).json({ error: "Task execution result unavailable" });
+
+  if (result.status === "FAILED") {
+    return res.status(502).json({ error: result.error || "AI provider request failed", task: result });
+  }
+
+  return res.status(200).json({
+    agentId: agent.id,
+    provider: selectedProvider,
+    approvalRequired: false,
+    answer: result.result || "",
+    task: result
+  });
+});
 app.post("/api/tasks", async (req, res) => {
   const { message, agentId, provider } = req.body as {
     message?: string;
