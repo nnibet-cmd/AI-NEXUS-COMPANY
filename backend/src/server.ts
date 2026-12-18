@@ -69,6 +69,59 @@ async function executeTask(taskId: string): Promise<Task | undefined> {
   return getTask(taskId);
 }
 
+function refreshParentOrchestration(parentTaskId: string): Task | undefined {
+  const parent = getTask(parentTaskId);
+  if (!parent) return undefined;
+
+  const children = getTasks().filter(
+    task => task.parentTaskId === parentTaskId
+  );
+
+  if (children.length === 0) return parent;
+
+  const counts = {
+    total: children.length,
+    pendingApproval: children.filter(t => t.status === "PENDING_APPROVAL").length,
+    queued: children.filter(t => t.status === "QUEUED").length,
+    running: children.filter(t => t.status === "RUNNING").length,
+    completed: children.filter(t => t.status === "COMPLETED").length,
+    failed: children.filter(t => t.status === "FAILED").length,
+    rejected: children.filter(t => t.status === "REJECTED").length
+  };
+
+  let status: Task["status"];
+
+  if (counts.pendingApproval > 0) status = "PENDING_APPROVAL";
+  else if (counts.failed > 0) status = "FAILED";
+  else if (counts.rejected > 0) status = "REJECTED";
+  else if (counts.running > 0) status = "RUNNING";
+  else if (counts.queued > 0) status = "QUEUED";
+  else if (counts.completed === counts.total) status = "COMPLETED";
+  else status = "RUNNING";
+
+  parent.status = status;
+  parent.error = counts.failed > 0
+    ? `${counts.failed} delegated task(s) failed`
+    : undefined;
+
+  parent.result = JSON.stringify({
+    ...counts,
+    tasks: children.map(task => ({
+      taskId: task.id,
+      agentId: task.agentId,
+      status: task.status,
+      approvalRequired: task.approvalRequired,
+      result: task.result || null,
+      error: task.error || null
+    }))
+  });
+
+  saveTask(parent, "CEO_ORCHESTRATION_STATUS_UPDATED",
+    `Status: ${status}; completed: ${counts.completed}/${counts.total}`);
+
+  return getTask(parentTaskId);
+}
+
 app.get("/health", (_req, res) => {
   res.json({ status: "ok", service: "NOVATRIX AI API" });
 });
@@ -264,6 +317,9 @@ app.post("/api/ceo/orchestrate", async (req, res) => {
     // Execute sequentially to avoid concurrent writes to the JSON task store.
     for (const item of delegations) {
       const child = createTask(item.agent.id, item.taskMessage, selectedProvider);
+      child.parentTaskId = parent.id;
+      saveTask(child, "TASK_LINKED_TO_CEO",
+        `Parent CEO task: ${parent.id}`);
 
       if (child.status === "QUEUED") {
         const result = await executeTask(child.id);
@@ -274,27 +330,10 @@ app.post("/api/ceo/orchestrate", async (req, res) => {
       }
     }
 
-    const summary = childTasks.map(task => ({
-      taskId: task.id,
-      agentId: task.agentId,
-      status: task.status,
-      approvalRequired: task.approvalRequired,
-      result: task.result || null,
-      error: task.error || null
-    }));
-
-    parent.status = "COMPLETED";
-    parent.result = JSON.stringify({
-      delegatedCount: childTasks.length,
-      completedCount: childTasks.filter(task => task.status === "COMPLETED").length,
-      waitingApprovalCount: childTasks.filter(task => task.status === "PENDING_APPROVAL").length,
-      failedCount: childTasks.filter(task => task.status === "FAILED").length,
-      tasks: summary
-    });
-    saveTask(parent, "CEO_ORCHESTRATION_COMPLETED");
+    const refreshedParent = refreshParentOrchestration(parent.id);
 
     return res.status(201).json({
-      orchestration: parent,
+      orchestration: refreshedParent || parent,
       delegatedTasks: childTasks
     });
   } catch (error) {
@@ -373,6 +412,11 @@ app.post("/api/tasks/:id/approve", async (req, res) => {
   saveTask(task, "OWNER_APPROVED");
 
   const result = await executeTask(task.id);
+
+  if (task.parentTaskId) {
+    refreshParentOrchestration(task.parentTaskId);
+  }
+
   return res.json({ task: result });
 });
 
@@ -392,6 +436,11 @@ app.post("/api/tasks/:id/reject", (req, res) => {
 
   task.status = "REJECTED";
   saveTask(task, "OWNER_REJECTED");
+
+  if (task.parentTaskId) {
+    refreshParentOrchestration(task.parentTaskId);
+  }
+
   return res.json({ task });
 });
 

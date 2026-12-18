@@ -18,6 +18,7 @@ export interface Task {
   provider: "gemini" | "openai" | "openrouter";
   status: TaskStatus;
   approvalRequired: boolean;
+  parentTaskId?: string;
   result?: string;
   error?: string;
   createdAt: string;
