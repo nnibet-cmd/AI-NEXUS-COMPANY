@@ -370,6 +370,9 @@ private fun NovatrixHQ() {
                 var auditEntries by remember { mutableStateOf<List<NovatrixAuditEntry>>(emptyList()) }
                 var auditError by remember { mutableStateOf("") }
                 var selectedWorkspaceAgent by remember { mutableStateOf("ceo") }
+                var workspaceTasks by remember { mutableStateOf<List<NovatrixTask>>(emptyList()) }
+                var workspaceLoading by remember { mutableStateOf(false) }
+                var workspaceError by remember { mutableStateOf("") }
                 val ceoScope = rememberCoroutineScope()
 
                 LaunchedEffect(Unit) {
@@ -386,6 +389,19 @@ private fun NovatrixHQ() {
                         providerError = e.message ?: "Provider connection failed"
                     } finally {
                         tasksLoading = false
+                    }
+                }
+
+                LaunchedEffect(selectedWorkspaceAgent) {
+                    workspaceLoading = true
+                    workspaceError = ""
+                    try {
+                        workspaceTasks = loadNovatrixAgentWorkspace(selectedWorkspaceAgent)
+                    } catch (e: Exception) {
+                        workspaceTasks = emptyList()
+                        workspaceError = e.message ?: "Workspace connection failed"
+                    } finally {
+                        workspaceLoading = false
                     }
                 }
 
@@ -563,9 +579,7 @@ private fun NovatrixHQ() {
                             "customer_support" to "Customer Support",
                             "business_development" to "Business Development"
                         )
-                        val agentTasks = liveTasks.filter {
-                            it.agentId == selectedWorkspaceAgent
-                        }
+                        val agentTasks = workspaceTasks
 
                         Text(
                             if (english) "AGENT WORKSPACES • 18 AI EMPLOYEES"
@@ -638,6 +652,23 @@ private fun NovatrixHQ() {
                                     }
                                 }
                             }
+                        }
+
+                        if (workspaceLoading) {
+                            Text(
+                                if (english) "Loading agent workspace..."
+                                else "جاري تحميل مساحة عمل الوكيل...",
+                                color = cyan,
+                                fontSize = 10.sp
+                            )
+                        }
+
+                        if (workspaceError.isNotBlank()) {
+                            Text(
+                                workspaceError,
+                                color = Color(0xFFFF8888),
+                                fontSize = 10.sp
+                            )
                         }
 
                         Text(
@@ -1017,6 +1048,44 @@ private suspend fun loadNovatrixTasks(): List<NovatrixTask> =
 
             if (status !in 200..299) {
                 throw IOException("Server error $status: $response")
+            }
+
+            val array = JSONObject(response).optJSONArray("tasks")
+                ?: return@withContext emptyList()
+
+            (0 until array.length()).mapNotNull { index ->
+                val item = array.optJSONObject(index) ?: return@mapNotNull null
+                NovatrixTask(
+                    id = item.optString("id"),
+                    agentId = item.optString("agentId"),
+                    message = item.optString("message"),
+                    status = item.optString("status", "UNKNOWN"),
+                    result = item.optString("result").takeIf { it.isNotBlank() },
+                    error = item.optString("error").takeIf { it.isNotBlank() },
+                    approvalRequired = item.optBoolean("approvalRequired", false)
+                )
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+private suspend fun loadNovatrixAgentWorkspace(agentId: String): List<NovatrixTask> =
+    withContext(Dispatchers.IO) {
+        val connection = URL("http://127.0.0.1:3000/api/agents/$agentId/workspace")
+            .openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "GET"
+            connection.connectTimeout = 10000
+            connection.readTimeout = 20000
+
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream
+                else connection.errorStream
+            val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+
+            if (status !in 200..299) {
+                throw IOException("Workspace server error $status: $response")
             }
 
             val array = JSONObject(response).optJSONArray("tasks")
