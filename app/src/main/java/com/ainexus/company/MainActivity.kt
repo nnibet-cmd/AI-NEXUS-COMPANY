@@ -515,7 +515,7 @@ private fun NovatrixHQ() {
                                         )
                                         Text(
                                             if (provider.configured) {
-                                                if (english) "CONNECTED" else "مربوط"
+                                                if (english) "KEY CONFIGURED" else "المفتاح مهيأ"
                                             } else {
                                                 if (english) "NOT CONFIGURED" else "غير مهيأ"
                                             },
@@ -667,8 +667,8 @@ private fun NovatrixHQ() {
                                 )
                                 Spacer(Modifier.height(7.dp))
                                 Text(
-                                    if (english) "AI providers: Not connected yet"
-                                    else "مزودو الذكاء الاصطناعي: غير مربوطين حالياً",
+                                    if (english) "Provider keys are configured when shown above; live connectivity is confirmed only after a successful AI request."
+                                    else "الحالة أعلاه كتبيّن واش مفاتيح المزودين مهيأة؛ الاتصال الفعلي كيتأكد غير من بعد نجاح طلب ذكاء اصطناعي.",
                                     color = Color.White,
                                     fontSize = 11.sp
                                 )
