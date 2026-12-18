@@ -77,6 +77,35 @@ app.get("/api/agents", (_req, res) => {
   res.json({ agents });
 });
 
+// Dedicated workspace for each NOVATRIX AI agent.
+app.get("/api/agents/:id/workspace", (req, res) => {
+  const agent = agents.find(item => item.id === req.params.id);
+
+  if (!agent) {
+    return res.status(404).json({ error: "Agent not found" });
+  }
+
+  const allAgentTasks = getTasks().filter(
+    task => task.agentId === agent.id
+  );
+
+  const counts = {
+    total: allAgentTasks.length,
+    pendingApproval: allAgentTasks.filter(task => task.status === "PENDING_APPROVAL").length,
+    queued: allAgentTasks.filter(task => task.status === "QUEUED").length,
+    running: allAgentTasks.filter(task => task.status === "RUNNING").length,
+    completed: allAgentTasks.filter(task => task.status === "COMPLETED").length,
+    failed: allAgentTasks.filter(task => task.status === "FAILED").length,
+    rejected: allAgentTasks.filter(task => task.status === "REJECTED").length
+  };
+
+  return res.json({
+    agent,
+    counts,
+    tasks: allAgentTasks.slice(0, 30)
+  });
+});
+
 app.get("/api/providers", (_req, res) => {
   res.json({
     providers: {
