@@ -171,6 +171,144 @@ app.post("/api/chat", async (req, res) => {
     task: result
   });
 });
+
+// CEO orchestration: plan, delegate, execute, and collect agent results.
+app.post("/api/ceo/orchestrate", async (req, res) => {
+  const { message, provider } = req.body as {
+    message?: string;
+    provider?: Provider;
+  };
+
+  if (!message || typeof message !== "string" || !message.trim() || message.length > 12000) {
+    return res.status(400).json({ error: "A valid message is required (maximum 12000 characters)" });
+  }
+
+  const selectedProvider = provider || "gemini";
+  if (!["gemini", "openai", "openrouter"].includes(selectedProvider)) {
+    return res.status(400).json({ error: "Unknown provider" });
+  }
+
+  const parent = createTask("ceo", message.trim(), selectedProvider);
+
+  if (parent.status === "PENDING_APPROVAL") {
+    return res.status(202).json({
+      approvalRequired: true,
+      message: "CEO task requires owner approval before orchestration",
+      task: parent
+    });
+  }
+
+  parent.status = "RUNNING";
+  saveTask(parent, "CEO_ORCHESTRATION_STARTED");
+
+  try {
+    const agentCatalog = agents
+      .filter(agent => agent.id !== "ceo")
+      .map(agent => ({ id: agent.id, name: agent.name, department: agent.department }));
+
+    const plannerPrompt = [
+      "You are NOVATRIX AI CEO orchestration planner.",
+      "Choose the most relevant agents for the user's task.",
+      "Return ONLY valid JSON, no markdown, with this exact shape:",
+      '{"delegations":[{"agentId":"research","task":"clear standalone task"}]}',
+      "Choose 1 to 5 different agents from the supplied catalog.",
+      "Never choose ceo. Never invent agent IDs.",
+      "Give each agent a specific task and enough context.",
+      "Do not claim that external actions, purchases, publishing, or payments were performed.",
+      "Sensitive tasks must remain subject to the backend owner-approval policy.",
+      "User request:",
+      message.trim(),
+      "Agent catalog:",
+      JSON.stringify(agentCatalog)
+    ].join("\n");
+
+    const rawPlan = await generateWithProvider(
+      selectedProvider,
+      "You are a precise task-routing engine. Output valid JSON only.",
+      plannerPrompt
+    );
+
+    const cleanedPlan = rawPlan
+      .replace(/```json/gi, "")
+      .replace(/```/g, "")
+      .trim();
+
+    const parsed = JSON.parse(cleanedPlan) as {
+      delegations?: { agentId?: string; task?: string }[]
+    };
+
+    if (!Array.isArray(parsed.delegations) ||
+        parsed.delegations.length < 1 ||
+        parsed.delegations.length > 5) {
+      throw new Error("CEO returned an invalid delegation plan");
+    }
+
+    const seen = new Set<string>();
+    const delegations = parsed.delegations.map(item => {
+      const agent = agents.find(candidate => candidate.id === item.agentId);
+      const taskMessage = typeof item.task === "string" ? item.task.trim() : "";
+
+      if (!agent || agent.id === "ceo" || !taskMessage || taskMessage.length > 12000) {
+        throw new Error("CEO plan contains an invalid agent or task");
+      }
+      if (seen.has(agent.id)) {
+        throw new Error("CEO plan contains duplicate agents");
+      }
+
+      seen.add(agent.id);
+      return { agent, taskMessage };
+    });
+
+    const childTasks: Task[] = [];
+
+    // Execute sequentially to avoid concurrent writes to the JSON task store.
+    for (const item of delegations) {
+      const child = createTask(item.agent.id, item.taskMessage, selectedProvider);
+
+      if (child.status === "QUEUED") {
+        const result = await executeTask(child.id);
+        if (result) childTasks.push(result);
+        else childTasks.push(child);
+      } else {
+        childTasks.push(child);
+      }
+    }
+
+    const summary = childTasks.map(task => ({
+      taskId: task.id,
+      agentId: task.agentId,
+      status: task.status,
+      approvalRequired: task.approvalRequired,
+      result: task.result || null,
+      error: task.error || null
+    }));
+
+    parent.status = "COMPLETED";
+    parent.result = JSON.stringify({
+      delegatedCount: childTasks.length,
+      completedCount: childTasks.filter(task => task.status === "COMPLETED").length,
+      waitingApprovalCount: childTasks.filter(task => task.status === "PENDING_APPROVAL").length,
+      failedCount: childTasks.filter(task => task.status === "FAILED").length,
+      tasks: summary
+    });
+    saveTask(parent, "CEO_ORCHESTRATION_COMPLETED");
+
+    return res.status(201).json({
+      orchestration: parent,
+      delegatedTasks: childTasks
+    });
+  } catch (error) {
+    parent.status = "FAILED";
+    parent.error = error instanceof Error ? error.message : "Orchestration failed";
+    saveTask(parent, "CEO_ORCHESTRATION_FAILED", parent.error);
+
+    return res.status(502).json({
+      error: parent.error,
+      task: parent
+    });
+  }
+});
+
 app.post("/api/tasks", async (req, res) => {
   const { message, agentId, provider } = req.body as {
     message?: string;
