@@ -367,6 +367,8 @@ private fun NovatrixHQ() {
                 var tasksError by remember { mutableStateOf("") }
                 var providerStatus by remember { mutableStateOf<List<NovatrixProvider>>(emptyList()) }
                 var providerError by remember { mutableStateOf("") }
+                var auditEntries by remember { mutableStateOf<List<NovatrixAuditEntry>>(emptyList()) }
+                var auditError by remember { mutableStateOf("") }
                 val ceoScope = rememberCoroutineScope()
 
                 LaunchedEffect(Unit) {
@@ -376,6 +378,8 @@ private fun NovatrixHQ() {
                         tasksError = ""
                         providerStatus = loadNovatrixProviders()
                         providerError = ""
+                        auditEntries = loadNovatrixAudit()
+                        auditError = ""
                     } catch (e: Exception) {
                         tasksError = e.message ?: "Connection failed"
                         providerError = e.message ?: "Provider connection failed"
@@ -438,6 +442,8 @@ private fun NovatrixHQ() {
                                             tasksError = ""
                                             providerStatus = loadNovatrixProviders()
                                             providerError = ""
+                                            auditEntries = loadNovatrixAudit()
+                                            auditError = ""
                                         } catch (e: Exception) {
                                             tasksError = e.message ?: "Connection failed"
                                         } finally {
@@ -587,7 +593,63 @@ private fun NovatrixHQ() {
 
                         Spacer(Modifier.height(12.dp))
 
+                        Text(
+                            if (english) "AUDIT LOG • RECENT EVENTS"
+                            else "سجل العمليات • آخر الأحداث",
+                            color = cyan,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
 
+                        if (auditError.isNotBlank()) {
+                            Text(auditError, color = Color(0xFFFF8888), fontSize = 10.sp)
+                        }
+
+                        if (auditEntries.isEmpty() && auditError.isBlank()) {
+                            Text(
+                                if (english) "No audit events available"
+                                else "لا توجد أحداث مسجلة حالياً",
+                                color = Color.LightGray,
+                                fontSize = 10.sp
+                            )
+                        }
+
+                        auditEntries.take(10).forEach { entry ->
+                            Surface(
+                                color = Color(0xFF142A3D),
+                                shape = RoundedCornerShape(9.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(Modifier.padding(9.dp)) {
+                                    Text(
+                                        entry.action,
+                                        color = cyan,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 10.sp
+                                    )
+                                    Text(
+                                        if (english) "Task: ${entry.taskId}"
+                                        else "رقم المهمة: ${entry.taskId}",
+                                        color = Color.White,
+                                        fontSize = 9.sp
+                                    )
+                                    if (!entry.details.isNullOrBlank()) {
+                                        Text(
+                                            entry.details,
+                                            color = Color.LightGray,
+                                            fontSize = 9.sp
+                                        )
+                                    }
+                                    Text(
+                                        entry.timestamp,
+                                        color = Color(0xFF8AA6B8),
+                                        fontSize = 8.sp
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(12.dp))
 
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Surface(
@@ -747,6 +809,51 @@ private data class NovatrixProvider(
     val configured: Boolean,
     val model: String
 )
+
+private data class NovatrixAuditEntry(
+    val taskId: String,
+    val action: String,
+    val timestamp: String,
+    val details: String? = null
+)
+
+private suspend fun loadNovatrixAudit(): List<NovatrixAuditEntry> =
+    withContext(Dispatchers.IO) {
+        val connection = URL("http://127.0.0.1:3000/api/audit")
+            .openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "GET"
+            connection.connectTimeout = 10000
+            connection.readTimeout = 20000
+
+            val status = connection.responseCode
+            val stream = if (status in 200..299) {
+                connection.inputStream
+            } else {
+                connection.errorStream
+            }
+            val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+
+            if (status !in 200..299) {
+                throw IOException("Audit server error $status: $response")
+            }
+
+            val array = JSONObject(response).optJSONArray("entries")
+                ?: return@withContext emptyList()
+
+            (0 until array.length()).mapNotNull { index ->
+                val item = array.optJSONObject(index) ?: return@mapNotNull null
+                NovatrixAuditEntry(
+                    taskId = item.optString("taskId"),
+                    action = item.optString("action", "UNKNOWN"),
+                    timestamp = item.optString("timestamp"),
+                    details = item.optString("details").takeIf { it.isNotBlank() }
+                )
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
 
 private suspend fun loadNovatrixTasks(): List<NovatrixTask> =
     withContext(Dispatchers.IO) {
