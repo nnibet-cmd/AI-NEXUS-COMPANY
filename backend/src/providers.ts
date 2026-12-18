@@ -1,10 +1,37 @@
-type Provider = "gemini" | "openai";
+type Provider = "gemini" | "openai" | "openrouter";
 
 export async function generateWithProvider(
   provider: Provider,
   systemPrompt: string,
   userMessage: string
 ): Promise<string> {
+  if (provider === "openrouter") {
+    const key = process.env.OPENROUTER_API_KEY;
+    if (!key) throw new Error("OPENROUTER_API_KEY is not configured");
+
+    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${key}`,
+        "X-Title": "NOVATRIX AI"
+      },
+      body: JSON.stringify({
+        model: process.env.OPENROUTER_MODEL || "openrouter/free",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userMessage }
+        ]
+      })
+    });
+
+    const data: any = await response.json();
+    if (!response.ok) {
+      throw new Error(data?.error?.message || `OpenRouter request failed (${response.status})`);
+    }
+    return data?.choices?.[0]?.message?.content || "";
+  }
+
   if (provider === "gemini") {
     const key = process.env.GEMINI_API_KEY;
     if (!key) throw new Error("GEMINI_API_KEY is not configured on the server");

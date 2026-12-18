@@ -361,6 +361,30 @@ private fun NovatrixHQ() {
             }
 
             if (showCEO && selectedAgent == null && selectedDepartment == null) {
+
+                var liveTasks by remember { mutableStateOf<List<NovatrixTask>>(emptyList()) }
+                var tasksLoading by remember { mutableStateOf(false) }
+                var tasksError by remember { mutableStateOf("") }
+                var providerStatus by remember { mutableStateOf<List<NovatrixProvider>>(emptyList()) }
+                var providerError by remember { mutableStateOf("") }
+                val ceoScope = rememberCoroutineScope()
+
+                LaunchedEffect(Unit) {
+                    tasksLoading = true
+                    try {
+                        liveTasks = loadNovatrixTasks()
+                        tasksError = ""
+                        providerStatus = loadNovatrixProviders()
+                        providerError = ""
+                    } catch (e: Exception) {
+                        tasksError = e.message ?: "Connection failed"
+                        providerError = e.message ?: "Provider connection failed"
+                    } finally {
+                        tasksLoading = false
+                    }
+                }
+
+
                 Surface(
                     color = Color(0xF2071321),
                     modifier = Modifier.fillMaxSize()
@@ -392,6 +416,178 @@ private fun NovatrixHQ() {
                         }
 
                         Spacer(Modifier.height(18.dp))
+
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                if (english) "LIVE OPERATIONS" else "مراقبة العمليات",
+                                color = cyan,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp
+                            )
+                            Button(
+                                enabled = !tasksLoading,
+                                onClick = {
+                                    ceoScope.launch {
+                                        tasksLoading = true
+                                        try {
+                                            liveTasks = loadNovatrixTasks()
+                                            tasksError = ""
+                                            providerStatus = loadNovatrixProviders()
+                                            providerError = ""
+                                        } catch (e: Exception) {
+                                            tasksError = e.message ?: "Connection failed"
+                                        } finally {
+                                            tasksLoading = false
+                                        }
+                                    }
+                                }
+                            ) {
+                                Text(if (tasksLoading) "..." else if (english) "REFRESH" else "تحديث")
+                            }
+                        }
+
+                        if (tasksError.isNotBlank()) {
+                            Text(
+                                tasksError,
+                                color = Color(0xFFFF8888),
+                                fontSize = 10.sp
+                            )
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            val stats = listOf(
+                                Triple(liveTasks.count { it.status == "PENDING_APPROVAL" }, if (english) "PENDING" else "موافقة", Color(0xFFFFC857)),
+                                Triple(liveTasks.count { it.status == "COMPLETED" }, if (english) "DONE" else "مكتملة", Color(0xFF62D99A)),
+                                Triple(liveTasks.count { it.status == "RUNNING" }, if (english) "RUNNING" else "جارية", cyan),
+                                Triple(liveTasks.count { it.status == "FAILED" }, if (english) "FAILED" else "فاشلة", Color(0xFFFF7777))
+                            )
+                            stats.forEach { stat ->
+                                Surface(
+                                    color = panel,
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Column(Modifier.padding(8.dp)) {
+                                        Text(
+                                            stat.first.toString(),
+                                            color = stat.third,
+                                            fontSize = 21.sp,
+                                            fontWeight = FontWeight.Black
+                                        )
+                                        Text(stat.second, color = Color.White, fontSize = 9.sp)
+                                    }
+                                }
+                            }
+                        }
+
+                        Text(
+                            if (english) "AI PROVIDERS" else "مزودو الذكاء الاصطناعي",
+                            color = cyan,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
+
+                        if (providerError.isNotBlank()) {
+                            Text(
+                                providerError,
+                                color = Color(0xFFFF8888),
+                                fontSize = 10.sp
+                            )
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            providerStatus.forEach { provider ->
+                                Surface(
+                                    color = panel,
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Column(Modifier.padding(8.dp)) {
+                                        Text(
+                                            provider.id.uppercase(),
+                                            color = Color.White,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            if (provider.configured) {
+                                                if (english) "CONNECTED" else "مربوط"
+                                            } else {
+                                                if (english) "NOT CONFIGURED" else "غير مهيأ"
+                                            },
+                                            color = if (provider.configured)
+                                                Color(0xFF62D99A)
+                                            else Color(0xFFFFC857),
+                                            fontSize = 9.sp
+                                        )
+                                        Text(
+                                            provider.model,
+                                            color = Color.LightGray,
+                                            fontSize = 8.sp,
+                                            maxLines = 2
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Text(
+                            if (english) "RECENT TASKS" else "آخر المهام",
+                            color = cyan,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
+
+                        if (liveTasks.isEmpty() && tasksError.isBlank()) {
+                            Text(
+                                if (english) "No tasks yet" else "لا توجد مهام مسجلة حالياً",
+                                color = Color.LightGray,
+                                fontSize = 10.sp
+                            )
+                        }
+
+                        liveTasks.take(4).forEach { task ->
+                            Surface(
+                                color = Color(0xFF142A3D),
+                                shape = RoundedCornerShape(9.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(Modifier.padding(8.dp)) {
+                                    Text(
+                                        task.message.take(90),
+                                        color = Color.White,
+                                        fontSize = 10.sp
+                                    )
+                                    Text(
+                                        "${task.agentId} • ${task.status}",
+                                        color = cyan,
+                                        fontSize = 9.sp
+                                    )
+                                    if (!task.result.isNullOrBlank()) {
+                                        Text(
+                                            task.result.take(180),
+                                            color = Color(0xFFB9DCCB),
+                                            fontSize = 9.sp
+                                        )
+                                    }
+                                    if (!task.error.isNullOrBlank()) {
+                                        Text(
+                                            task.error.take(140),
+                                            color = Color(0xFFFF8888),
+                                            fontSize = 9.sp
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+
+
 
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Surface(
@@ -535,6 +731,95 @@ private fun SmallStat(value: String, label: String) {
 }
 
 
+
+private data class NovatrixTask(
+    val id: String,
+    val agentId: String,
+    val message: String,
+    val status: String,
+    val result: String? = null,
+    val error: String? = null,
+    val approvalRequired: Boolean = false
+)
+
+private data class NovatrixProvider(
+    val id: String,
+    val configured: Boolean,
+    val model: String
+)
+
+private suspend fun loadNovatrixTasks(): List<NovatrixTask> =
+    withContext(Dispatchers.IO) {
+        val connection = URL("http://127.0.0.1:3000/api/tasks")
+            .openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "GET"
+            connection.connectTimeout = 10000
+            connection.readTimeout = 20000
+
+            val status = connection.responseCode
+            val stream = if (status in 200..299) {
+                connection.inputStream
+            } else {
+                connection.errorStream
+            }
+            val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+
+            if (status !in 200..299) {
+                throw IOException("Server error $status: $response")
+            }
+
+            val array = JSONObject(response).optJSONArray("tasks")
+                ?: return@withContext emptyList()
+
+            (0 until array.length()).mapNotNull { index ->
+                val item = array.optJSONObject(index) ?: return@mapNotNull null
+                NovatrixTask(
+                    id = item.optString("id"),
+                    agentId = item.optString("agentId"),
+                    message = item.optString("message"),
+                    status = item.optString("status", "UNKNOWN"),
+                    result = item.optString("result").takeIf { it.isNotBlank() },
+                    error = item.optString("error").takeIf { it.isNotBlank() },
+                    approvalRequired = item.optBoolean("approvalRequired", false)
+                )
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+private suspend fun loadNovatrixProviders(): List<NovatrixProvider> =
+    withContext(Dispatchers.IO) {
+        val connection = URL("http://127.0.0.1:3000/api/providers")
+            .openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "GET"
+            connection.connectTimeout = 10000
+            connection.readTimeout = 15000
+
+            val status = connection.responseCode
+            if (status !in 200..299) {
+                throw IOException("Provider status error: $status")
+            }
+
+            val response = connection.inputStream.bufferedReader().use { it.readText() }
+            val providers = JSONObject(response).optJSONObject("providers")
+                ?: throw IOException("Provider data missing")
+
+            listOf("gemini", "openai", "openrouter").map { id ->
+                val item = providers.optJSONObject(id) ?: JSONObject()
+                NovatrixProvider(
+                    id = id,
+                    configured = item.optBoolean("configured", false),
+                    model = item.optString("model", "unknown")
+                )
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
 private fun getAgentId(name: String): String = when (name) {
     "CEO Agent" -> "ceo"
     "Strategy Agent" -> "strategy"
@@ -557,17 +842,17 @@ private fun getAgentId(name: String): String = when (name) {
     else -> "ceo"
 }
 
-private suspend fun askNovatrixGemini(
+private suspend fun submitNovatrixTask(
     agentId: String,
     message: String
-): String = withContext(Dispatchers.IO) {
-    val connection = (URL("http://127.0.0.1:3000/api/chat")
-        .openConnection() as HttpURLConnection)
+): NovatrixTask = withContext(Dispatchers.IO) {
+    val connection = URL("http://127.0.0.1:3000/api/tasks")
+        .openConnection() as HttpURLConnection
 
     try {
         connection.requestMethod = "POST"
         connection.connectTimeout = 15000
-        connection.readTimeout = 90000
+        connection.readTimeout = 120000
         connection.doOutput = true
         connection.setRequestProperty(
             "Content-Type",
@@ -584,8 +869,8 @@ private suspend fun askNovatrixGemini(
             it.write(payload.toByteArray(Charsets.UTF_8))
         }
 
-        val status = connection.responseCode
-        val stream = if (status in 200..299) {
+        val statusCode = connection.responseCode
+        val stream = if (statusCode in 200..299) {
             connection.inputStream
         } else {
             connection.errorStream
@@ -593,20 +878,27 @@ private suspend fun askNovatrixGemini(
 
         val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
 
-        if (status !in 200..299) {
-            val error = try {
+        if (statusCode !in 200..299) {
+            val errorMessage = try {
                 JSONObject(response).optString("error", response)
             } catch (_: Exception) {
                 response
             }
-            throw IOException("Server error $status: $error")
+            throw IOException("Server error $statusCode: $errorMessage")
         }
 
-        val answer = JSONObject(response).optString("answer")
-        if (answer.isBlank()) {
-            throw IOException("Gemini returned an empty answer")
-        }
-        answer
+        val taskJson = JSONObject(response).optJSONObject("task")
+            ?: throw IOException("Server response did not contain a task")
+
+        NovatrixTask(
+            id = taskJson.optString("id"),
+            agentId = taskJson.optString("agentId"),
+            message = taskJson.optString("message"),
+            status = taskJson.optString("status", "UNKNOWN"),
+            result = taskJson.optString("result").takeIf { it.isNotBlank() },
+            error = taskJson.optString("error").takeIf { it.isNotBlank() },
+            approvalRequired = taskJson.optBoolean("approvalRequired", false)
+        )
     } finally {
         connection.disconnect()
     }
@@ -621,6 +913,7 @@ private fun BoxScope.AgentWorkspace(
     var taskInput by remember(agent.name) { mutableStateOf("") }
     var answer by remember(agent.name) { mutableStateOf("") }
     var error by remember(agent.name) { mutableStateOf("") }
+    var taskStatus by remember(agent.name) { mutableStateOf("") }
     var loading by remember(agent.name) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -685,14 +978,22 @@ private fun BoxScope.AgentWorkspace(
                         loading = true
                         error = ""
                         answer = ""
+                        taskStatus = ""
                         taskInput = message
 
                         scope.launch {
                             try {
-                                answer = askNovatrixGemini(
+                                val submittedTask = submitNovatrixTask(
                                     getAgentId(agent.name),
                                     message
                                 )
+
+                                taskStatus = submittedTask.status
+                                answer = submittedTask.result.orEmpty()
+
+                                if (submittedTask.status == "FAILED") {
+                                    error = submittedTask.error ?: "Task execution failed"
+                                }
                             } catch (e: Exception) {
                                 error = e.message ?: "Connection failed"
                             } finally {
@@ -706,9 +1007,9 @@ private fun BoxScope.AgentWorkspace(
             ) {
                 Text(
                     when {
-                        loading -> if (english) "CONNECTING TO GEMINI..."
-                                    else "جاري الاتصال بـ Gemini..."
-                        english -> "SEND TO GEMINI"
+                        loading -> if (english) "CONNECTING TO NOVATRIX..."
+                                    else "جاري إرسال المهمة إلى NOVATRIX..."
+                        english -> "SUBMIT TASK"
                         else -> "إرسال إلى Gemini"
                     }
                 )
@@ -727,6 +1028,31 @@ private fun BoxScope.AgentWorkspace(
                     color = Color(0xFFFF7777),
                     modifier = Modifier.padding(top = 10.dp)
                 )
+            }
+
+            if (taskStatus.isNotBlank()) {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    if (english) "TASK STATUS: $taskStatus"
+                    else "حالة المهمة: $taskStatus",
+                    color = when (taskStatus) {
+                        "COMPLETED" -> Color(0xFF62D99A)
+                        "PENDING_APPROVAL" -> Color(0xFFFFC857)
+                        "FAILED", "REJECTED" -> Color(0xFFFF7777)
+                        else -> cyan
+                    },
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp
+                )
+
+                if (taskStatus == "PENDING_APPROVAL") {
+                    Text(
+                        if (english) "Waiting for owner approval before execution."
+                        else "المهمة تنتظر موافقة المالك قبل التنفيذ.",
+                        color = Color(0xFFFFC857),
+                        fontSize = 12.sp
+                    )
+                }
             }
 
             if (answer.isNotBlank()) {
