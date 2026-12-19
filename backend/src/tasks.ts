@@ -19,6 +19,7 @@ export interface Task {
   status: TaskStatus;
   approvalRequired: boolean;
   parentTaskId?: string;
+  taskType?: "CEO_ORCHESTRATION";
   result?: string;
   error?: string;
   createdAt: string;

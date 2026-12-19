@@ -226,32 +226,10 @@ app.post("/api/chat", async (req, res) => {
 });
 
 // CEO orchestration: plan, delegate, execute, and collect agent results.
-app.post("/api/ceo/orchestrate", async (req, res) => {
-  const { message, provider } = req.body as {
-    message?: string;
-    provider?: Provider;
-  };
 
-  if (!message || typeof message !== "string" || !message.trim() || message.length > 12000) {
-    return res.status(400).json({ error: "A valid message is required (maximum 12000 characters)" });
-  }
-
-  const selectedProvider = provider || "gemini";
-  if (!["gemini", "openai", "openrouter"].includes(selectedProvider)) {
-    return res.status(400).json({ error: "Unknown provider" });
-  }
-
-  const parent = createTask("ceo", message.trim(), selectedProvider);
-
-  if (parent.status === "PENDING_APPROVAL") {
-    return res.status(202).json({
-      approvalRequired: true,
-      message: "CEO task requires owner approval before orchestration",
-      task: parent
-    });
-  }
-
+async function runCeoOrchestration(parent: Task): Promise<{ orchestration: Task; delegatedTasks: Task[] }> {
   parent.status = "RUNNING";
+  parent.error = undefined;
   saveTask(parent, "CEO_ORCHESTRATION_STARTED");
 
   try {
@@ -270,13 +248,13 @@ app.post("/api/ceo/orchestrate", async (req, res) => {
       "Do not claim that external actions, purchases, publishing, or payments were performed.",
       "Sensitive tasks must remain subject to the backend owner-approval policy.",
       "User request:",
-      message.trim(),
+      parent.message,
       "Agent catalog:",
       JSON.stringify(agentCatalog)
     ].join("\n");
 
     const rawPlan = await generateWithProvider(
-      selectedProvider,
+      parent.provider,
       "You are a precise task-routing engine. Output valid JSON only.",
       plannerPrompt
     );
@@ -304,9 +282,7 @@ app.post("/api/ceo/orchestrate", async (req, res) => {
       if (!agent || agent.id === "ceo" || !taskMessage || taskMessage.length > 12000) {
         throw new Error("CEO plan contains an invalid agent or task");
       }
-      if (seen.has(agent.id)) {
-        throw new Error("CEO plan contains duplicate agents");
-      }
+      if (seen.has(agent.id)) throw new Error("CEO plan contains duplicate agents");
 
       seen.add(agent.id);
       return { agent, taskMessage };
@@ -314,36 +290,66 @@ app.post("/api/ceo/orchestrate", async (req, res) => {
 
     const childTasks: Task[] = [];
 
-    // Execute sequentially to avoid concurrent writes to the JSON task store.
+    // Sequential execution protects the JSON task store from concurrent writes.
     for (const item of delegations) {
-      const child = createTask(item.agent.id, item.taskMessage, selectedProvider);
+      const child = createTask(item.agent.id, item.taskMessage, parent.provider);
       child.parentTaskId = parent.id;
-      saveTask(child, "TASK_LINKED_TO_CEO",
-        `Parent CEO task: ${parent.id}`);
+      saveTask(child, "TASK_LINKED_TO_CEO", `Parent CEO task: ${parent.id}`);
 
       if (child.status === "QUEUED") {
-        const result = await executeTask(child.id);
-        if (result) childTasks.push(result);
-        else childTasks.push(child);
+        childTasks.push((await executeTask(child.id)) || child);
       } else {
         childTasks.push(child);
       }
     }
 
     const refreshedParent = refreshParentOrchestration(parent.id);
-
-    return res.status(201).json({
+    return {
       orchestration: refreshedParent || parent,
       delegatedTasks: childTasks
-    });
+    };
   } catch (error) {
     parent.status = "FAILED";
     parent.error = error instanceof Error ? error.message : "Orchestration failed";
     saveTask(parent, "CEO_ORCHESTRATION_FAILED", parent.error);
+    throw error;
+  }
+}
 
-    return res.status(502).json({
-      error: parent.error,
+app.post("/api/ceo/orchestrate", async (req, res) => {
+  const { message, provider } = req.body as {
+    message?: string;
+    provider?: Provider;
+  };
+
+  if (!message || typeof message !== "string" || !message.trim() || message.length > 12000) {
+    return res.status(400).json({ error: "A valid message is required (maximum 12000 characters)" });
+  }
+
+  const selectedProvider = provider || "gemini";
+  if (!["gemini", "openai", "openrouter"].includes(selectedProvider)) {
+    return res.status(400).json({ error: "Unknown provider" });
+  }
+
+  const parent = createTask("ceo", message.trim(), selectedProvider);
+  parent.taskType = "CEO_ORCHESTRATION";
+  saveTask(parent, "CEO_ORCHESTRATION_CREATED");
+
+  if (parent.status === "PENDING_APPROVAL") {
+    return res.status(202).json({
+      approvalRequired: true,
+      message: "CEO task requires owner approval before orchestration",
       task: parent
+    });
+  }
+
+  try {
+    const result = await runCeoOrchestration(parent);
+    return res.status(201).json(result);
+  } catch (error) {
+    return res.status(502).json({
+      error: parent.error || (error instanceof Error ? error.message : "Orchestration failed"),
+      task: getTask(parent.id) || parent
     });
   }
 });
@@ -410,6 +416,18 @@ app.post("/api/tasks/:id/approve", async (req, res) => {
 
   task.status = "QUEUED";
   saveTask(task, "OWNER_APPROVED");
+
+  if (task.taskType === "CEO_ORCHESTRATION") {
+    try {
+      const result = await runCeoOrchestration(task);
+      return res.json(result);
+    } catch (error) {
+      return res.status(502).json({
+        error: task.error || (error instanceof Error ? error.message : "Orchestration failed"),
+        task: getTask(task.id) || task
+      });
+    }
+  }
 
   const result = await executeTask(task.id);
 
