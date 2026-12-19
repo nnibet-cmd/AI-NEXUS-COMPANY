@@ -855,6 +855,12 @@ private fun NovatrixHQ() {
                                 it.status == "FAILED" || it.status == "REJECTED"
                             }
 
+                            val finalReport = runCatching {
+                                JSONObject(parent.result ?: "")
+                                    .optString("report")
+                                    .takeIf { it.isNotBlank() && it != "null" }
+                            }.getOrNull()
+
                             Surface(
                                 color = Color(0xFF102B40),
                                 shape = RoundedCornerShape(13.dp),
@@ -882,6 +888,32 @@ private fun NovatrixHQ() {
                                         color = Color.White,
                                         fontSize = 10.sp
                                     )
+
+                                    if (finalReport != null) {
+                                        Surface(
+                                            color = Color(0xFF0B3A35),
+                                            shape = RoundedCornerShape(11.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Column(
+                                                Modifier.padding(11.dp),
+                                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Text(
+                                                    if (english) "CEO FINAL EXECUTIVE REPORT"
+                                                    else "التقرير النهائي للمدير التنفيذي",
+                                                    color = Color(0xFF62D99A),
+                                                    fontWeight = FontWeight.Black,
+                                                    fontSize = 12.sp
+                                                )
+                                                Text(
+                                                    finalReport,
+                                                    color = Color.White,
+                                                    fontSize = 11.sp
+                                                )
+                                            }
+                                        }
+                                    }
 
                                     Row(
                                         Modifier.fillMaxWidth(),
