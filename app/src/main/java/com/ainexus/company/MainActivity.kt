@@ -378,6 +378,10 @@ private fun NovatrixHQ() {
                 var orchestrationMessage by remember { mutableStateOf("") }
                 var orchestrationError by remember { mutableStateOf("") }
                 var orchestrationTasks by remember { mutableStateOf<List<NovatrixTask>>(emptyList()) }
+                var ownerApprovalToken by remember { mutableStateOf("") }
+                var approvalActionMessage by remember { mutableStateOf("") }
+                var approvalActionTaskId by remember { mutableStateOf("") }
+
                 val ceoScope = rememberCoroutineScope()
 
                 LaunchedEffect(Unit) {
@@ -652,6 +656,165 @@ private fun NovatrixHQ() {
                                 }
                             }
                         }
+
+
+                        // Secure owner approval center. The token remains transient in UI memory.
+                        val pendingApprovalTasks = liveTasks.filter {
+                            it.status == "PENDING_APPROVAL"
+                        }
+
+                        Surface(
+                            color = Color(0xFF302A1B),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    if (english) "OWNER APPROVAL CENTER"
+                                    else "مركز موافقات المالك",
+                                    color = Color(0xFFFFC857),
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 13.sp
+                                )
+                                Text(
+                                    if (english)
+                                        "${pendingApprovalTasks.size} task(s) require your approval."
+                                    else
+                                        "${pendingApprovalTasks.size} مهمة كتسنى موافقتك.",
+                                    color = Color.White,
+                                    fontSize = 10.sp
+                                )
+
+                                if (pendingApprovalTasks.isNotEmpty()) {
+                                    OutlinedTextField(
+                                        value = ownerApprovalToken,
+                                        onValueChange = { ownerApprovalToken = it },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        singleLine = true,
+                                        label = {
+                                            Text(if (english) "Owner approval token" else "رمز موافقة المالك")
+                                        },
+                                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation()
+                                    )
+                                    Text(
+                                        if (english)
+                                            "Entered only for this session; never saved by the app."
+                                        else
+                                            "الرمز كيبقى مؤقت فالذاكرة وما كيتحفظش فالتطبيق.",
+                                        color = Color.LightGray,
+                                        fontSize = 9.sp
+                                    )
+                                }
+
+                                if (approvalActionMessage.isNotBlank()) {
+                                    Text(
+                                        approvalActionMessage,
+                                        color = if (approvalActionMessage.startsWith("ERROR:"))
+                                            Color(0xFFFF8888) else Color(0xFF62D99A),
+                                        fontSize = 10.sp
+                                    )
+                                }
+
+                                pendingApprovalTasks.forEach { pendingTask ->
+                                    Surface(
+                                        color = Color(0xFF182F43),
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(
+                                            Modifier.padding(9.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Text(
+                                                "${pendingTask.agentId.uppercase()} • ${pendingTask.id.take(8)}",
+                                                color = Color(0xFFFFC857),
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 10.sp
+                                            )
+                                            Text(
+                                                pendingTask.message.take(300),
+                                                color = Color.White,
+                                                fontSize = 10.sp
+                                            )
+                                            Row(
+                                                Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Button(
+                                                    modifier = Modifier.weight(1f),
+                                                    enabled = ownerApprovalToken.isNotBlank() &&
+                                                        approvalActionTaskId.isBlank(),
+                                                    onClick = {
+                                                        val token = ownerApprovalToken.trim()
+                                                        approvalActionTaskId = pendingTask.id
+                                                        approvalActionMessage = ""
+                                                        ceoScope.launch {
+                                                            try {
+                                                                submitNovatrixTaskDecision(
+                                                                    pendingTask.id, true, token
+                                                                )
+                                                                ownerApprovalToken = ""
+                                                                liveTasks = loadNovatrixTasks()
+                                                                auditEntries = loadNovatrixAudit()
+                                                                approvalActionMessage =
+                                                                    if (english) "Task approved and processed."
+                                                                    else "تمت الموافقة على المهمة ومعالجتها."
+                                                            } catch (e: Exception) {
+                                                                approvalActionMessage =
+                                                                    "ERROR: ${e.message ?: "Approval failed"}"
+                                                            } finally {
+                                                                approvalActionTaskId = ""
+                                                            }
+                                                        }
+                                                    }
+                                                ) {
+                                                    Text(
+                                                        if (approvalActionTaskId == pendingTask.id)
+                                                            "..." else if (english) "APPROVE" else "موافقة"
+                                                    )
+                                                }
+
+                                                OutlinedButton(
+                                                    modifier = Modifier.weight(1f),
+                                                    enabled = ownerApprovalToken.isNotBlank() &&
+                                                        approvalActionTaskId.isBlank(),
+                                                    onClick = {
+                                                        val token = ownerApprovalToken.trim()
+                                                        approvalActionTaskId = pendingTask.id
+                                                        approvalActionMessage = ""
+                                                        ceoScope.launch {
+                                                            try {
+                                                                submitNovatrixTaskDecision(
+                                                                    pendingTask.id, false, token
+                                                                )
+                                                                ownerApprovalToken = ""
+                                                                liveTasks = loadNovatrixTasks()
+                                                                auditEntries = loadNovatrixAudit()
+                                                                approvalActionMessage =
+                                                                    if (english) "Task rejected."
+                                                                    else "تم رفض المهمة."
+                                                            } catch (e: Exception) {
+                                                                approvalActionMessage =
+                                                                    "ERROR: ${e.message ?: "Rejection failed"}"
+                                                            } finally {
+                                                                approvalActionTaskId = ""
+                                                            }
+                                                        }
+                                                    }
+                                                ) {
+                                                    Text(if (english) "REJECT" else "رفض")
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(12.dp))
 
                         // Persistent CEO orchestration monitor.
                         val ceoOrchestrationParents = liveTasks
@@ -1337,6 +1500,42 @@ private suspend fun loadNovatrixAudit(): List<NovatrixAuditEntry> =
             connection.disconnect()
         }
     }
+
+
+private suspend fun submitNovatrixTaskDecision(
+    taskId: String,
+    approve: Boolean,
+    ownerToken: String
+) = withContext(Dispatchers.IO) {
+    if (ownerToken.isBlank()) throw IOException("Owner approval token is required")
+
+    val action = if (approve) "approve" else "reject"
+    val connection = URL("http://127.0.0.1:3000/api/tasks/$taskId/$action")
+        .openConnection() as HttpURLConnection
+
+    try {
+        connection.requestMethod = "POST"
+        connection.connectTimeout = 10000
+        connection.readTimeout = if (approve) 300000 else 20000
+        connection.setRequestProperty("x-owner-approval-token", ownerToken)
+
+        val status = connection.responseCode
+        val stream = if (status in 200..299) connection.inputStream
+            else connection.errorStream
+        val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+
+        if (status !in 200..299) {
+            val detail = try {
+                JSONObject(response).optString("error", "Server error $status")
+            } catch (_: Exception) {
+                "Server error $status"
+            }
+            throw IOException(detail)
+        }
+    } finally {
+        connection.disconnect()
+    }
+}
 
 private suspend fun loadNovatrixTasks(): List<NovatrixTask> =
     withContext(Dispatchers.IO) {
