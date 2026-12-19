@@ -11,17 +11,20 @@ export type TaskStatus =
   | "FAILED"
   | "REJECTED";
 
+export type TaskProvider = "gemini" | "openai" | "openrouter";
+
 export interface Task {
   id: string;
   agentId: AgentId;
   message: string;
-  provider: "gemini" | "openai" | "openrouter";
+  provider: TaskProvider;
   status: TaskStatus;
   approvalRequired: boolean;
   parentTaskId?: string;
   taskType?: "CEO_ORCHESTRATION";
   retryCount?: number;
   attemptedAgents?: AgentId[];
+  attemptedProviders?: TaskProvider[];
   result?: string;
   error?: string;
   createdAt: string;
@@ -109,7 +112,7 @@ export function getAudit(): AuditEntry[] {
 export function createTask(
   agentId: AgentId,
   message: string,
-  provider: "gemini" | "openai" | "openrouter"
+  provider: TaskProvider
 ): Task {
   const sensitiveWords =
     /شراء|ادفع|دفع|تحويل|استثمار|ميزانية|إنفاق|صرف|حساب بنكي|كلمة المرور|بيانات شخصية|حذف|نشر إعلان|إطلاق حملة|عقد|توقيع|payment|purchase|transfer|invest|budget|spend|delete|password|credentials|customer data|publish|campaign|contract|invoice|refund/i;
@@ -130,6 +133,7 @@ export function createTask(
     approvalRequired,
     retryCount: 0,
     attemptedAgents: [agentId],
+    attemptedProviders: [provider],
     createdAt: now,
     updatedAt: now
   };

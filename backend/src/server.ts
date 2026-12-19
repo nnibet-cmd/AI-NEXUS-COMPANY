@@ -15,7 +15,7 @@ import {
   type Task
 } from "./tasks.js";
 
-type Provider = "gemini" | "openai" | "openrouter";
+type Provider = Task["provider"];
 
 const app = express();
 
@@ -34,6 +34,17 @@ function validOwnerToken(req: express.Request): boolean {
   const b = Buffer.from(supplied);
 
   return a.length === b.length && timingSafeEqual(a, b);
+}
+
+
+function getConfiguredProviders(): Provider[] {
+  const configured: Provider[] = [];
+
+  if (process.env.GEMINI_API_KEY?.trim()) configured.push("gemini");
+  if (process.env.OPENAI_API_KEY?.trim()) configured.push("openai");
+  if (process.env.OPENROUTER_API_KEY?.trim()) configured.push("openrouter");
+
+  return configured;
 }
 
 async function executeTask(taskId: string): Promise<Task | undefined> {
