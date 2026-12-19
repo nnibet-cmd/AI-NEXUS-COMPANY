@@ -503,7 +503,8 @@ private fun NovatrixHQ() {
                                                                         status = item.optString("status", "UNKNOWN"),
                                                                         result = item.optString("result").takeIf { it.isNotBlank() },
                                                                         error = item.optString("error").takeIf { it.isNotBlank() },
-                                                                        approvalRequired = item.optBoolean("approvalRequired", false)
+                                                                        approvalRequired = item.optBoolean("approvalRequired", false),
+                    parentTaskId = item.optString("parentTaskId").takeIf { it.isNotBlank() && it != "null" }
                                                                     )
                                                                 )
                                                             }
@@ -647,6 +648,168 @@ private fun NovatrixHQ() {
                                             fontWeight = FontWeight.Black
                                         )
                                         Text(stat.second, color = Color.White, fontSize = 9.sp)
+                                    }
+                                }
+                            }
+                        }
+
+                        // Persistent CEO orchestration monitor.
+                        val ceoOrchestrationParents = liveTasks
+                            .filter { parent ->
+                                parent.agentId == "ceo" &&
+                                liveTasks.any { it.parentTaskId == parent.id }
+                            }
+                            .take(8)
+
+                        Text(
+                            if (english) "CEO ORCHESTRATION MONITOR"
+                            else "مركز مراقبة عمليات المدير التنفيذي",
+                            color = cyan,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp
+                        )
+
+                        if (ceoOrchestrationParents.isEmpty()) {
+                            Text(
+                                if (english) "No delegated operations recorded yet."
+                                else "لا توجد عمليات توزيع مسجلة حالياً.",
+                                color = Color.LightGray,
+                                fontSize = 10.sp
+                            )
+                        }
+
+                        ceoOrchestrationParents.forEach { parent ->
+                            val children = liveTasks.filter {
+                                it.parentTaskId == parent.id
+                            }
+
+                            val completed = children.count { it.status == "COMPLETED" }
+                            val waiting = children.count { it.status == "PENDING_APPROVAL" }
+                            val running = children.count {
+                                it.status == "RUNNING" || it.status == "QUEUED"
+                            }
+                            val failed = children.count {
+                                it.status == "FAILED" || it.status == "REJECTED"
+                            }
+
+                            Surface(
+                                color = Color(0xFF102B40),
+                                shape = RoundedCornerShape(13.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    Modifier.padding(11.dp),
+                                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                                ) {
+                                    Text(
+                                        if (english) "CEO OPERATION • ${parent.status}"
+                                        else "عملية المدير التنفيذي • ${parent.status}",
+                                        color = when (parent.status) {
+                                            "COMPLETED" -> Color(0xFF62D99A)
+                                            "FAILED", "REJECTED" -> Color(0xFFFF7777)
+                                            "PENDING_APPROVAL" -> Color(0xFFFFC857)
+                                            else -> cyan
+                                        },
+                                        fontWeight = FontWeight.Black,
+                                        fontSize = 11.sp
+                                    )
+
+                                    Text(
+                                        parent.message.take(220),
+                                        color = Color.White,
+                                        fontSize = 10.sp
+                                    )
+
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        listOf(
+                                            Triple(completed, if (english) "DONE" else "نجاح", Color(0xFF62D99A)),
+                                            Triple(waiting, if (english) "WAIT" else "انتظار", Color(0xFFFFC857)),
+                                            Triple(running, if (english) "ACTIVE" else "جاري", cyan),
+                                            Triple(failed, if (english) "FAILED" else "فشل", Color(0xFFFF7777))
+                                        ).forEach { stat ->
+                                            Surface(
+                                                color = Color(0xFF071321),
+                                                shape = RoundedCornerShape(7.dp),
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                Column(Modifier.padding(6.dp)) {
+                                                    Text(
+                                                        stat.first.toString(),
+                                                        color = stat.third,
+                                                        fontWeight = FontWeight.Black,
+                                                        fontSize = 15.sp
+                                                    )
+                                                    Text(
+                                                        stat.second,
+                                                        color = Color.LightGray,
+                                                        fontSize = 8.sp
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Text(
+                                        if (english) "DELEGATED AGENTS • ${children.size}"
+                                        else "الوكلاء المشاركون • ${children.size}",
+                                        color = cyan,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 9.sp
+                                    )
+
+                                    children.forEach { child ->
+                                        Surface(
+                                            color = Color(0xFF1A344B),
+                                            shape = RoundedCornerShape(8.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Column(
+                                                Modifier.padding(8.dp),
+                                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                                            ) {
+                                                Text(
+                                                    "${child.agentId.uppercase()} • ${child.status}",
+                                                    color = when (child.status) {
+                                                        "COMPLETED" -> Color(0xFF62D99A)
+                                                        "FAILED", "REJECTED" -> Color(0xFFFF7777)
+                                                        "PENDING_APPROVAL" -> Color(0xFFFFC857)
+                                                        else -> cyan
+                                                    },
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 9.sp
+                                                )
+                                                Text(
+                                                    child.message.take(180),
+                                                    color = Color.White,
+                                                    fontSize = 9.sp
+                                                )
+                                                child.result?.takeIf { it.isNotBlank() }?.let {
+                                                    Text(
+                                                        it.take(350),
+                                                        color = Color(0xFFB9DCCB),
+                                                        fontSize = 9.sp
+                                                    )
+                                                }
+                                                child.error?.takeIf { it.isNotBlank() }?.let {
+                                                    Text(
+                                                        it.take(180),
+                                                        color = Color(0xFFFF8888),
+                                                        fontSize = 9.sp
+                                                    )
+                                                }
+                                                if (child.approvalRequired) {
+                                                    Text(
+                                                        if (english) "OWNER APPROVAL REQUIRED"
+                                                        else "تتطلب موافقة المالك",
+                                                        color = Color(0xFFFFC857),
+                                                        fontSize = 8.sp
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -1120,7 +1283,8 @@ private data class NovatrixTask(
     val status: String,
     val result: String? = null,
     val error: String? = null,
-    val approvalRequired: Boolean = false
+    val approvalRequired: Boolean = false,
+    val parentTaskId: String? = null
 )
 
 private data class NovatrixProvider(
@@ -1207,7 +1371,8 @@ private suspend fun loadNovatrixTasks(): List<NovatrixTask> =
                     status = item.optString("status", "UNKNOWN"),
                     result = item.optString("result").takeIf { it.isNotBlank() },
                     error = item.optString("error").takeIf { it.isNotBlank() },
-                    approvalRequired = item.optBoolean("approvalRequired", false)
+                    approvalRequired = item.optBoolean("approvalRequired", false),
+                    parentTaskId = item.optString("parentTaskId").takeIf { it.isNotBlank() && it != "null" }
                 )
             }
         } finally {
@@ -1245,7 +1410,8 @@ private suspend fun loadNovatrixAgentWorkspace(agentId: String): List<NovatrixTa
                     status = item.optString("status", "UNKNOWN"),
                     result = item.optString("result").takeIf { it.isNotBlank() },
                     error = item.optString("error").takeIf { it.isNotBlank() },
-                    approvalRequired = item.optBoolean("approvalRequired", false)
+                    approvalRequired = item.optBoolean("approvalRequired", false),
+                    parentTaskId = item.optString("parentTaskId").takeIf { it.isNotBlank() && it != "null" }
                 )
             }
         } finally {
