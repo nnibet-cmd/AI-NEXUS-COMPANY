@@ -61,9 +61,48 @@ async function executeTask(taskId: string): Promise<Task | undefined> {
     task.error = undefined;
     saveTask(task, "TASK_COMPLETED");
   } catch (error) {
+    const failure = error instanceof Error
+      ? error.message
+      : "Unexpected execution error";
+
+    const currentAgent = agents.find(item => item.id === task.agentId);
+    const attempted = new Set<AgentId>(
+      task.attemptedAgents || [task.agentId]
+    );
+    const retryCount = task.retryCount || 0;
+
+    const alternative = currentAgent
+      ? agents.find(item =>
+          item.department === currentAgent.department &&
+          item.id !== "ceo" &&
+          !attempted.has(item.id)
+        )
+      : undefined;
+
+    if (alternative && retryCount < 2) {
+      attempted.add(alternative.id);
+      task.agentId = alternative.id;
+      task.attemptedAgents = Array.from(attempted);
+      task.retryCount = retryCount + 1;
+      task.status = "QUEUED";
+      task.error = undefined;
+
+      saveTask(
+        task,
+        "TASK_AUTO_RECOVERY",
+        `Attempt ${task.retryCount}/2. Previous agent failed: ${failure}. Reassigned to ${alternative.id}.`
+      );
+
+      return executeTask(taskId);
+    }
+
     task.status = "FAILED";
-    task.error = error instanceof Error ? error.message : "Unexpected execution error";
-    saveTask(task, "TASK_FAILED", task.error);
+    task.error = failure;
+    saveTask(
+      task,
+      "TASK_FAILED",
+      `Automatic recovery exhausted after ${retryCount} retry attempt(s).`
+    );
   }
 
   return getTask(taskId);

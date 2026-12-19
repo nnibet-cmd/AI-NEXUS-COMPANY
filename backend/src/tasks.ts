@@ -20,6 +20,8 @@ export interface Task {
   approvalRequired: boolean;
   parentTaskId?: string;
   taskType?: "CEO_ORCHESTRATION";
+  retryCount?: number;
+  attemptedAgents?: AgentId[];
   result?: string;
   error?: string;
   createdAt: string;
@@ -126,6 +128,8 @@ export function createTask(
     provider,
     status: approvalRequired ? "PENDING_APPROVAL" : "QUEUED",
     approvalRequired,
+    retryCount: 0,
+    attemptedAgents: [agentId],
     createdAt: now,
     updatedAt: now
   };
