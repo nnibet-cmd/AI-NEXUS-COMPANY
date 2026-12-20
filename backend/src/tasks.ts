@@ -35,6 +35,10 @@ export interface Task {
   qualityPassed?: boolean;
   qualityReview?: string;
   planSummary?: string;
+  ceoDecision?: "SUCCESS" | "PARTIAL_FAILURE" | "BLOCKED" | "FAILED";
+  ceoDecisionReason?: string;
+  ceoDecisionAt?: string;
+
   result?: string;
   error?: string;
   createdAt: string;

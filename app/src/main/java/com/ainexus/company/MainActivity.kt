@@ -993,6 +993,117 @@ private fun NovatrixHQ() {
 
                         Spacer(Modifier.height(8.dp))
 
+                                    // CEO final decision and report.
+                                    val orchestrationArray =
+                                        monitoringData?.optJSONArray("orchestrations")
+                                    val latestOrchestration =
+                                        if (orchestrationArray != null &&
+                                            orchestrationArray.length() > 0
+                                        ) {
+                                            orchestrationArray.optJSONObject(
+                                                orchestrationArray.length() - 1
+                                            )
+                                        } else null
+
+                                    if (latestOrchestration != null) {
+                                        val decision = latestOrchestration.optString(
+                                            "ceoDecision", ""
+                                        )
+                                        val decisionLabel = when (decision) {
+                                            "SUCCESS" ->
+                                                if (english) "FULL SUCCESS" else "نجاح كامل"
+                                            "PARTIAL_FAILURE" ->
+                                                if (english) "PARTIAL SUCCESS" else "نجاح جزئي"
+                                            "BLOCKED" ->
+                                                if (english) "BLOCKED" else "محجوب"
+                                            "FAILED" ->
+                                                if (english) "FAILED" else "فشل"
+                                            else ->
+                                                if (english) "DECISION PENDING" else "لم يصدر القرار بعد"
+                                        }
+                                        val reason = latestOrchestration.optString(
+                                            "ceoDecisionReason", ""
+                                        )
+                                        val report = latestOrchestration.optString(
+                                            "report", ""
+                                        )
+                                        val reportError = latestOrchestration.optString(
+                                            "reportError", ""
+                                        )
+
+                                        Spacer(Modifier.height(7.dp))
+                                        Surface(
+                                            color = Color(0xFF071321),
+                                            shape = RoundedCornerShape(10.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Column(
+                                                Modifier.padding(10.dp),
+                                                verticalArrangement =
+                                                    Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Text(
+                                                    if (english) "CEO FINAL DECISION"
+                                                    else "القرار النهائي للمدير التنفيذي",
+                                                    color = cyan,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 11.sp
+                                                )
+                                                Text(
+                                                    decisionLabel,
+                                                    color = when (decision) {
+                                                        "SUCCESS" -> Color(0xFF65E6A5)
+                                                        "PARTIAL_FAILURE" -> Color(0xFFFFD166)
+                                                        "BLOCKED", "FAILED" ->
+                                                            Color(0xFFFF8888)
+                                                        else -> Color.LightGray
+                                                    },
+                                                    fontWeight = FontWeight.Black,
+                                                    fontSize = 14.sp
+                                                )
+                                                if (reason.isNotBlank()) {
+                                                    Text(
+                                                        reason,
+                                                        color = Color(0xFFD4E3ED),
+                                                        fontSize = 9.sp
+                                                    )
+                                                }
+                                                if (report.isNotBlank()) {
+                                                    Text(
+                                                        if (english) "FINAL CEO REPORT"
+                                                        else "التقرير النهائي",
+                                                        color = cyan,
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 10.sp
+                                                    )
+                                                    Text(
+                                                        report,
+                                                        color = Color.White,
+                                                        fontSize = 9.sp
+                                                    )
+                                                } else if (reportError.isNotBlank()) {
+                                                    Text(
+                                                        (if (english)
+                                                            "Report generation issue: "
+                                                         else "تعذر إنشاء التقرير: ") +
+                                                            reportError,
+                                                        color = Color(0xFFFF8888),
+                                                        fontSize = 9.sp
+                                                    )
+                                                } else if (decision.isBlank()) {
+                                                    Text(
+                                                        if (english)
+                                                            "The decision appears after all delegated tasks finish."
+                                                        else
+                                                            "سيظهر القرار بعد انتهاء جميع المهام الموزعة.",
+                                                        color = Color.LightGray,
+                                                        fontSize = 9.sp
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+
                         // Persistent CEO orchestration monitor.
                         val ceoOrchestrationParents = liveTasks
                             .filter { parent ->
