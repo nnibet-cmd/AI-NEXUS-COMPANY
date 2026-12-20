@@ -369,6 +369,9 @@ private fun NovatrixHQ() {
                 var providerError by remember { mutableStateOf("") }
                 var auditEntries by remember { mutableStateOf<List<NovatrixAuditEntry>>(emptyList()) }
                 var auditError by remember { mutableStateOf("") }
+                var monitoringData by remember { mutableStateOf<JSONObject?>(null) }
+                var monitoringLoading by remember { mutableStateOf(false) }
+                var monitoringError by remember { mutableStateOf("") }
                 var selectedWorkspaceAgent by remember { mutableStateOf("ceo") }
                 var workspaceTasks by remember { mutableStateOf<List<NovatrixTask>>(emptyList()) }
                 var workspaceLoading by remember { mutableStateOf(false) }
@@ -398,6 +401,16 @@ private fun NovatrixHQ() {
                         providerError = e.message ?: "Provider connection failed"
                     } finally {
                         tasksLoading = false
+                    }
+
+                    monitoringLoading = true
+                    try {
+                        monitoringData = loadNovatrixMonitoring()
+                        monitoringError = ""
+                    } catch (e: Exception) {
+                        monitoringError = e.message ?: "Monitoring connection failed"
+                    } finally {
+                        monitoringLoading = false
                     }
                 }
 
@@ -815,6 +828,170 @@ private fun NovatrixHQ() {
                         }
 
                         Spacer(Modifier.height(12.dp))
+
+                        // Live backend monitoring dashboard.
+                        Surface(
+                            color = Color(0xFF102B40),
+                            shape = RoundedCornerShape(13.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                Modifier.padding(11.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        if (english) "LIVE ENGINE MONITORING"
+                                        else "مراقبة محرك NOVATRIX المباشرة",
+                                        color = cyan,
+                                        fontWeight = FontWeight.Black,
+                                        fontSize = 12.sp
+                                    )
+
+                                    TextButton(
+                                        onClick = {
+                                            ceoScope.launch {
+                                                monitoringLoading = true
+                                                monitoringError = ""
+                                                try {
+                                                    monitoringData = loadNovatrixMonitoring()
+                                                } catch (e: Exception) {
+                                                    monitoringError =
+                                                        e.message ?: "Monitoring refresh failed"
+                                                } finally {
+                                                    monitoringLoading = false
+                                                }
+                                            }
+                                        },
+                                        enabled = !monitoringLoading
+                                    ) {
+                                        Text(
+                                            if (monitoringLoading) {
+                                                if (english) "LOADING..." else "جاري التحديث..."
+                                            } else {
+                                                if (english) "REFRESH" else "تحديث"
+                                            },
+                                            color = cyan,
+                                            fontSize = 9.sp
+                                        )
+                                    }
+                                }
+
+                                val dashboard =
+                                    monitoringData?.optJSONObject("dashboard")
+
+                                if (dashboard != null) {
+                                    val statuses =
+                                        dashboard.optJSONObject("statuses") ?: JSONObject()
+
+                                    val metrics = listOf(
+                                        Triple(
+                                            dashboard.optInt("totalTasks", 0).toString(),
+                                            if (english) "TOTAL" else "المجموع",
+                                            cyan
+                                        ),
+                                        Triple(
+                                            "${dashboard.optInt("successRate", 0)}%",
+                                            if (english) "SUCCESS" else "النجاح",
+                                            Color(0xFF62D99A)
+                                        ),
+                                        Triple(
+                                            dashboard.optInt("activeTasks", 0).toString(),
+                                            if (english) "ACTIVE" else "جارية",
+                                            cyan
+                                        ),
+                                        Triple(
+                                            dashboard.optInt("pendingApproval", 0).toString(),
+                                            if (english) "APPROVAL" else "موافقة",
+                                            Color(0xFFFFC857)
+                                        ),
+                                        Triple(
+                                            statuses.optInt("FAILED", 0).toString(),
+                                            if (english) "FAILED" else "فاشلة",
+                                            Color(0xFFFF7777)
+                                        )
+                                    )
+
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        metrics.forEach { metric ->
+                                            Surface(
+                                                color = Color(0xFF071321),
+                                                shape = RoundedCornerShape(8.dp),
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                Column(
+                                                    Modifier.padding(
+                                                        horizontal = 5.dp,
+                                                        vertical = 8.dp
+                                                    ),
+                                                    horizontalAlignment =
+                                                        Alignment.CenterHorizontally
+                                                ) {
+                                                    Text(
+                                                        metric.first,
+                                                        color = metric.third,
+                                                        fontSize = 15.sp,
+                                                        fontWeight = FontWeight.Black
+                                                    )
+                                                    Text(
+                                                        metric.second,
+                                                        color = Color.LightGray,
+                                                        fontSize = 8.sp
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Text(
+                                        "${if (english) "Queued" else "في الانتظار"}: " +
+                                            "${statuses.optInt("QUEUED", 0)}   •   " +
+                                        "${if (english) "Running" else "قيد التنفيذ"}: " +
+                                            "${statuses.optInt("RUNNING", 0)}   •   " +
+                                        "${if (english) "Completed" else "مكتملة"}: " +
+                                            "${statuses.optInt("COMPLETED", 0)}   •   " +
+                                        "${if (english) "Rejected" else "مرفوضة"}: " +
+                                            "${statuses.optInt("REJECTED", 0)}",
+                                        color = Color.LightGray,
+                                        fontSize = 9.sp
+                                    )
+
+                                    Text(
+                                        if (english) {
+                                            "Backend data • ${dashboard.optInt("terminalTasks", 0)} terminal tasks"
+                                        } else {
+                                            "بيانات المحرك • ${dashboard.optInt("terminalTasks", 0)} مهمة منتهية"
+                                        },
+                                        color = Color(0xFF9CB7C9),
+                                        fontSize = 8.sp
+                                    )
+                                } else {
+                                    Text(
+                                        if (monitoringError.isNotBlank()) {
+                                            "${if (english) "Monitoring unavailable" else "المراقبة غير متاحة"}: $monitoringError"
+                                        } else {
+                                            if (english) "Waiting for monitoring data..."
+                                            else "في انتظار بيانات المراقبة..."
+                                        },
+                                        color = if (monitoringError.isNotBlank()) {
+                                            Color(0xFFFF8888)
+                                        } else {
+                                            Color.LightGray
+                                        },
+                                        fontSize = 9.sp
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(8.dp))
 
                         // Persistent CEO orchestration monitor.
                         val ceoOrchestrationParents = liveTasks
@@ -1533,6 +1710,45 @@ private suspend fun loadNovatrixAudit(): List<NovatrixAuditEntry> =
         }
     }
 
+
+private suspend fun loadNovatrixMonitoring(): JSONObject =
+    withContext(Dispatchers.IO) {
+        val connection = URL("http://127.0.0.1:3000/api/monitoring")
+            .openConnection() as HttpURLConnection
+
+        try {
+            connection.requestMethod = "GET"
+            connection.connectTimeout = 10000
+            connection.readTimeout = 20000
+
+            val status = connection.responseCode
+            val stream = if (status in 200..299) {
+                connection.inputStream
+            } else {
+                connection.errorStream
+            }
+
+            val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+
+            if (status !in 200..299) {
+                throw IOException("Monitoring server error $status: $response")
+            }
+
+            val json = try {
+                JSONObject(response)
+            } catch (_: Exception) {
+                throw IOException("Invalid monitoring response from server")
+            }
+
+            if (!json.has("dashboard")) {
+                throw IOException("Monitoring dashboard data missing")
+            }
+
+            json
+        } finally {
+            connection.disconnect()
+        }
+    }
 
 private suspend fun submitNovatrixTaskDecision(
     taskId: String,

@@ -25,6 +25,16 @@ export interface Task {
   retryCount?: number;
   attemptedAgents?: AgentId[];
   attemptedProviders?: TaskProvider[];
+  priority?: number;
+  dependsOn?: string[];
+  waitingReason?: string;
+  planOrder?: number;
+  expectedOutput?: string;
+  acceptanceCriteria?: string[];
+  qualityScore?: number;
+  qualityPassed?: boolean;
+  qualityReview?: string;
+  planSummary?: string;
   result?: string;
   error?: string;
   createdAt: string;
@@ -133,7 +143,7 @@ export function createTask(
     approvalRequired,
     retryCount: 0,
     attemptedAgents: [agentId],
-    attemptedProviders: [provider],
+    attemptedProviders: [],
     createdAt: now,
     updatedAt: now
   };
