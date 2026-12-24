@@ -2038,8 +2038,8 @@ private fun NovatrixBottomNav(
                         .weight(1f)
                         .padding(horizontal = 3.dp, vertical = 2.dp),
                     shape = RoundedCornerShape(12.dp),
-                    colors = androidx.compose.material.ButtonDefaults.textButtonColors(
-                        backgroundColor = if (selected)
+                    colors = TextButtonDefaults.textButtonColors(
+                        containerColor = if (selected)
                             Color(0xFF16394A) else Color.Transparent
                     )
                 ) {
