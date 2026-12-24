@@ -109,6 +109,7 @@ if (selectedAgent == null && selectedDepartment == null && !showCEO) {
             onLanguage = { english = !english },
             onCEO = { showCEO = true },
             onDepartment = { selectedDepartment = it },
+            onHome = { activeTab = "home" },
             onTeam = { activeTab = "team" },
             onTasks = { activeTab = "tasks" },
             onMonitoring = { activeTab = "monitor" }
@@ -1576,6 +1577,7 @@ private fun NovatrixHomeScreen(
     onLanguage: () -> Unit,
     onCEO: () -> Unit,
     onDepartment: (String) -> Unit,
+    onHome: () -> Unit,
     onTeam: () -> Unit,
     onTasks: () -> Unit,
     onMonitoring: () -> Unit
@@ -1685,53 +1687,35 @@ private fun NovatrixHomeScreen(
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = Color(0xFF091B2D),
-                shape = RoundedCornerShape(22.dp),
+                color = Color(0xFF0B2034),
+                shape = RoundedCornerShape(18.dp),
                 border = androidx.compose.foundation.BorderStroke(
-                    1.5.dp,
-                    Color(0xFF42D7E8).copy(alpha = 0.65f)
+                    1.dp, Color(0xFF42D7E8).copy(alpha = 0.45f)
                 )
             ) {
                 Column(
-                    modifier = Modifier.padding(9.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.padding(13.dp),
+                    verticalArrangement = Arrangement.spacedBy(11.dp)
                 ) {
-                    Text(
-                        if (english) "✦  NOVATRIX HEADQUARTERS  •  ONLINE"
-                        else "✦  المقر الرئيسي لـ NOVATRIX  •  متصل",
-                        color = cyan,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 1.sp
-                    )
-
-                    Image(
-                        painter = painterResource(
-                            id = R.drawable.novatrix_hq
-                        ),
-                        contentDescription = "NOVATRIX AI Headquarters",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(230.dp)
-                    )
-
-                    Text(
-                        if (english) "THE FUTURE OF INTELLIGENT WORK"
-                        else "مستقبل العمل الذكي يبدأ من هنا",
-                        color = Color.White,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Black
-                    )
-
-                    Text(
-                        if (english)
-                            "One intelligent company. Six departments. Eighteen AI employees."
-                        else
-                            "شركة ذكية واحدة، ستة أقسام، و18 موظفاً يعملون بالذكاء الاصطناعي.",
-                        color = Color(0xFFB7CAD8),
-                        fontSize = 11.sp
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            if (english) "LIVE COMPANY DASHBOARD"
+                            else "لوحة قيادة الشركة المباشرة",
+                            color = cyan,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                        Text(
+                            "● ONLINE",
+                            color = Color(0xFF65DDA5),
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1746,21 +1730,31 @@ private fun NovatrixHomeScreen(
                             shape = RoundedCornerShape(12.dp)
                         ) {
                             Text(
-                                if (english) "CEO CONTROL"
-                                else "لوحة المدير",
+                                if (english) "CEO CONTROL" else "لوحة المدير",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
 
                         OutlinedButton(
-                            onClick = { onDepartment(departments[0]) },
+                            onClick = onTeam,
                             modifier = Modifier.weight(1f).height(48.dp),
                             shape = RoundedCornerShape(12.dp)
                         ) {
                             Text(
-                                if (english) "LEADERSHIP"
-                                else "قسم القيادة",
+                                if (english) "TEAM" else "الفريق",
+                                color = cyan,
+                                fontSize = 10.sp
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = onTasks,
+                            modifier = Modifier.weight(1f).height(48.dp),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                if (english) "TASKS" else "المهام",
                                 color = cyan,
                                 fontSize = 10.sp
                             )
@@ -1829,63 +1823,80 @@ private fun NovatrixHomeScreen(
             departments.indices.toList().chunked(2).forEach { rowIndexes ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     rowIndexes.forEach { index ->
                         Surface(
                             modifier = Modifier
                                 .weight(1f)
+                                .height(150.dp)
                                 .clickable {
                                     onDepartment(departments[index])
                                 },
                             color = Color(0xFF0B2034),
-                            shape = RoundedCornerShape(17.dp),
+                            shape = RoundedCornerShape(16.dp),
                             border = androidx.compose.foundation.BorderStroke(
                                 1.dp,
-                                Color(0xFF42D7E8).copy(alpha = 0.32f)
+                                Color(0xFF42D7E8).copy(alpha = 0.28f)
                             )
                         ) {
                             Column(
-                                modifier = Modifier.padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(9.dp)
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(7.dp)
                             ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Surface(
+                                        color = Color(0xFF42D7E8).copy(alpha = 0.12f),
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Text(
+                                            departmentIcons[index],
+                                            modifier = Modifier.padding(
+                                                horizontal = 9.dp,
+                                                vertical = 6.dp
+                                            ),
+                                            fontSize = 21.sp
+                                        )
+                                    }
+                                    Text(
+                                        "›",
+                                        color = cyan,
+                                        fontSize = 23.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                                 Text(
-                                    departmentIcons[index],
-                                    fontSize = 31.sp
-                                )
-                                Text(
-                                    if (english) {
-                                        listOf(
-                                            "LEADERSHIP",
-                                            "RESEARCH",
-                                            "TECHNOLOGY",
-                                            "MARKETING",
-                                            "CREATIVE",
-                                            "FINANCE"
-                                        )[index]
-                                    } else {
-                                        departments[index]
-                                    },
+                                    if (english) listOf(
+                                        "LEADERSHIP", "RESEARCH", "TECHNOLOGY",
+                                        "MARKETING", "CREATIVE", "FINANCE"
+                                    )[index] else departments[index],
                                     color = Color.White,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Black
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Black,
+                                    maxLines = 1
                                 )
                                 Text(
                                     departmentDescriptions[index],
                                     color = Color(0xFF9DB8C8),
-                                    fontSize = 9.sp
+                                    fontSize = 9.sp,
+                                    maxLines = 2
                                 )
+                                Spacer(Modifier.weight(1f))
                                 Text(
-                                    if (english) "3 AI EMPLOYEES  ›"
-                                    else "3 موظفين ذكاء اصطناعي  ›",
+                                    if (english) "●  3 AI EMPLOYEES"
+                                    else "●  3 موظفين ذكاء اصطناعي",
                                     color = cyan,
                                     fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
                                 )
                             }
                         }
                     }
-
                     if (rowIndexes.size == 1) {
                         Spacer(Modifier.weight(1f))
                     }
@@ -1956,37 +1967,38 @@ private fun NovatrixHomeScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(horizontal = 5.dp, vertical = 7.dp),
+                    .padding(horizontal = 3.dp, vertical = 5.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(onClick = {}) {
-                    Text(
-                        if (english) "HOME" else "الرئيسية",
-                        color = cyan,
-                        fontSize = 9.sp
-                    )
-                }
-                TextButton(onClick = onTeam) {
-                    Text(
-                        if (english) "TEAM" else "الفريق",
-                        color = Color.White,
-                        fontSize = 9.sp
-                    )
-                }
-                TextButton(onClick = onTasks) {
-                    Text(
-                        if (english) "TASKS" else "المهام",
-                        color = Color.White,
-                        fontSize = 9.sp
-                    )
-                }
-                TextButton(onClick = onMonitoring) {
-                    Text(
-                        if (english) "MONITOR" else "المراقبة",
-                        color = Color.White,
-                        fontSize = 9.sp
-                    )
+                listOf(
+                    Triple("⌂", if (english) "HOME" else "الرئيسية", onHome),
+                    Triple("♙", if (english) "TEAM" else "الفريق", onTeam),
+                    Triple("▤", if (english) "TASKS" else "المهام", onTasks),
+                    Triple("◉", if (english) "MONITOR" else "المراقبة", onMonitoring)
+                ).forEachIndexed { index, item ->
+                    TextButton(
+                        onClick = item.third,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                item.first,
+                                color = if (index == 0) cyan else Color.LightGray,
+                                fontSize = 19.sp
+                            )
+                            Text(
+                                item.second,
+                                color = if (index == 0) cyan else Color.White,
+                                fontSize = 9.sp,
+                                fontWeight = if (index == 0)
+                                    FontWeight.Bold else FontWeight.Normal
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -2017,21 +2029,33 @@ private fun NovatrixBottomNav(
                 Triple("tasks", "▤", if (english) "TASKS" else "المهام"),
                 Triple("monitor", "◉", if (english) "MONITOR" else "المراقبة")
             ).forEach { item ->
+                val selected = activeTab == item.first
+
                 TextButton(
                     onClick = { onNavigate(item.first) },
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 3.dp, vertical = 2.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = androidx.compose.material.ButtonDefaults.textButtonColors(
+                        backgroundColor = if (selected)
+                            Color(0xFF16394A) else Color.Transparent
+                    )
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
                         Text(
                             item.second,
-                            color = if (activeTab == item.first) cyan else Color.LightGray,
-                            fontSize = 17.sp
+                            color = if (selected) cyan else Color.LightGray,
+                            fontSize = 19.sp
                         )
                         Text(
                             item.third,
-                            color = if (activeTab == item.first) cyan else Color.White,
+                            color = if (selected) cyan else Color.White,
                             fontSize = 9.sp,
-                            fontWeight = if (activeTab == item.first)
+                            fontWeight = if (selected)
                                 FontWeight.Bold else FontWeight.Normal
                         )
                     }
@@ -2282,16 +2306,16 @@ private fun NovatrixTeamScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable { onAgent(agent) },
-                                    color = Color(0xFF142B40),
-                                    shape = RoundedCornerShape(12.dp),
+                                    color = Color(0xFF10283D),
+                                    shape = RoundedCornerShape(14.dp),
                                     border = androidx.compose.foundation.BorderStroke(
-                                        1.dp, Color(0xFF24465D)
+                                        1.dp, accent.copy(alpha = 0.35f)
                                     )
                                 ) {
                                     Row(
                                         Modifier.padding(
-                                            horizontal = 10.dp,
-                                            vertical = 10.dp
+                                            horizontal = 12.dp,
+                                            vertical = 11.dp
                                         ),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
@@ -2436,8 +2460,11 @@ private fun NovatrixTasksScreen(
                         }
 
                         Surface(
-                            color = Color(0xFF10243A),
-                            shape = RoundedCornerShape(13.dp),
+                            color = Color(0xFF10283D),
+                            shape = RoundedCornerShape(15.dp),
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp, statusColor.copy(alpha = 0.42f)
+                            ),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(Modifier.padding(13.dp)) {
@@ -2803,7 +2830,7 @@ private fun NovatrixMonitorScreen(
                                         Column(
                                             modifier = Modifier.fillMaxWidth()
                                                 .background(
-                                                    Color(0xFF142D43),
+                                                    Color(0xFF10283D),
                                                     RoundedCornerShape(10.dp)
                                                 )
                                                 .padding(11.dp),
@@ -2930,7 +2957,7 @@ private fun NovatrixMonitorScreen(
                                     Column(
                                         modifier = Modifier.weight(1f)
                                             .background(
-                                                Color(0xFF142D43),
+                                                Color(0xFF10283D),
                                                 RoundedCornerShape(12.dp)
                                             )
                                             .padding(10.dp),
@@ -3268,7 +3295,11 @@ private fun MonitorOrchestrationCard(
 ) {
     Surface(
         color = Color(0xFF10283D),
-        shape = RoundedCornerShape(13.dp),
+        shape = RoundedCornerShape(16.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp, Color(0xFF42D7E8).copy(alpha = 0.28f)
+        ),
+        shadowElevation = 5.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -3364,8 +3395,11 @@ private fun MonitorOrchestrationCard(
                     val error = task.optString("error", "")
 
                     Surface(
-                        color = Color(0xFF0A1D2D),
-                        shape = RoundedCornerShape(9.dp),
+                        color = Color(0xFF0B2034),
+                        shape = RoundedCornerShape(12.dp),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp, Color(0xFF42D7E8).copy(alpha = 0.16f)
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -3511,8 +3545,12 @@ private fun MonitorRecentTaskCard(
     }
 
     Surface(
-        color = Color(0xFF142D43),
-        shape = RoundedCornerShape(11.dp),
+        color = Color(0xFF10283D),
+        shape = RoundedCornerShape(15.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp, accent.copy(alpha = 0.32f)
+        ),
+        shadowElevation = 4.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -3557,7 +3595,12 @@ private fun MonitorRecentTaskCard(
             if (createdAt.isNotBlank() || updatedAt.isNotBlank()) {
                 Column(
                     modifier = Modifier.fillMaxWidth()
-                        .background(Color(0xFF0D2235), RoundedCornerShape(9.dp))
+                        .background(Color(0xFF0B2034), RoundedCornerShape(11.dp))
+                        .border(
+                            1.dp,
+                            Color(0xFF42D7E8).copy(alpha = 0.16f),
+                            RoundedCornerShape(11.dp)
+                        )
                         .padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
@@ -3653,8 +3696,13 @@ private fun MonitorStatusRow(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth()
-            .background(Color(0xFF142D43), RoundedCornerShape(10.dp))
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .background(Color(0xFF10283D), RoundedCornerShape(12.dp))
+            .border(
+                1.dp,
+                accent.copy(alpha = 0.28f),
+                RoundedCornerShape(12.dp)
+            )
+            .padding(horizontal = 13.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -3684,9 +3732,13 @@ private fun MonitorMetricCard(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        color = Color(0xFF142D43),
-        shape = RoundedCornerShape(13.dp),
-        modifier = modifier.height(94.dp)
+        color = Color(0xFF10283D),
+        shape = RoundedCornerShape(15.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp, accent.copy(alpha = 0.32f)
+        ),
+        shadowElevation = 4.dp,
+        modifier = modifier.height(90.dp)
     ) {
         Column(
             Modifier.padding(12.dp),
@@ -3701,7 +3753,7 @@ private fun MonitorMetricCard(
             Text(
                 value,
                 color = accent,
-                fontSize = 25.sp,
+                fontSize = 24.sp,
                 fontWeight = FontWeight.Black
             )
         }
