@@ -1,5 +1,7 @@
 package com.ainexus.company
 
+import androidx.compose.foundation.verticalScroll
+
 import android.os.Bundle
 import java.io.IOException
 import java.net.URL
