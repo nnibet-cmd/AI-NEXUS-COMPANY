@@ -1683,6 +1683,92 @@ private fun NovatrixHomeScreen(
                 }
             }
 
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = Color(0xFF091B2D),
+                shape = RoundedCornerShape(22.dp),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.5.dp,
+                    Color(0xFF42D7E8).copy(alpha = 0.65f)
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(9.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        if (english) "✦  NOVATRIX HEADQUARTERS  •  ONLINE"
+                        else "✦  المقر الرئيسي لـ NOVATRIX  •  متصل",
+                        color = cyan,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 1.sp
+                    )
+
+                    Image(
+                        painter = painterResource(
+                            id = R.drawable.novatrix_hq
+                        ),
+                        contentDescription = "NOVATRIX AI Headquarters",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(230.dp)
+                    )
+
+                    Text(
+                        if (english) "THE FUTURE OF INTELLIGENT WORK"
+                        else "مستقبل العمل الذكي يبدأ من هنا",
+                        color = Color.White,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Black
+                    )
+
+                    Text(
+                        if (english)
+                            "One intelligent company. Six departments. Eighteen AI employees."
+                        else
+                            "شركة ذكية واحدة، ستة أقسام، و18 موظفاً يعملون بالذكاء الاصطناعي.",
+                        color = Color(0xFFB7CAD8),
+                        fontSize = 11.sp
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = onCEO,
+                            modifier = Modifier.weight(1f).height(48.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF087D9B)
+                            ),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                if (english) "CEO CONTROL"
+                                else "لوحة المدير",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = { onDepartment(departments[0]) },
+                            modifier = Modifier.weight(1f).height(48.dp),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                if (english) "LEADERSHIP"
+                                else "قسم القيادة",
+                                color = cyan,
+                                fontSize = 10.sp
+                            )
+                        }
+                    }
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1694,11 +1780,14 @@ private fun NovatrixHomeScreen(
                 ).forEach { stat ->
                     Surface(
                         modifier = Modifier.weight(1f),
-                        color = Color(0xFF10243A),
-                        shape = RoundedCornerShape(13.dp)
+                        color = Color(0xFF0B2034),
+                        shape = RoundedCornerShape(15.dp),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp, stat.third.copy(alpha = 0.45f)
+                        )
                     ) {
                         Column(
-                            modifier = Modifier.padding(vertical = 12.dp),
+                            modifier = Modifier.padding(vertical = 15.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
@@ -1731,8 +1820,9 @@ private fun NovatrixHomeScreen(
                 )
                 Text(
                     "06 DIVISIONS",
-                    color = Color(0xFF8BA8B9),
-                    fontSize = 9.sp
+                    color = Color(0xFF42D7E8),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold
                 )
             }
 
@@ -1748,20 +1838,20 @@ private fun NovatrixHomeScreen(
                                 .clickable {
                                     onDepartment(departments[index])
                                 },
-                            color = Color(0xFF10243A),
-                            shape = RoundedCornerShape(15.dp),
+                            color = Color(0xFF0B2034),
+                            shape = RoundedCornerShape(17.dp),
                             border = androidx.compose.foundation.BorderStroke(
                                 1.dp,
-                                Color(0xFF24445C)
+                                Color(0xFF42D7E8).copy(alpha = 0.32f)
                             )
                         ) {
                             Column(
-                                modifier = Modifier.padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(7.dp)
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(9.dp)
                             ) {
                                 Text(
                                     departmentIcons[index],
-                                    fontSize = 27.sp
+                                    fontSize = 31.sp
                                 )
                                 Text(
                                     if (english) {
@@ -1777,8 +1867,8 @@ private fun NovatrixHomeScreen(
                                         departments[index]
                                     },
                                     color = Color.White,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Black
                                 )
                                 Text(
                                     departmentDescriptions[index],
@@ -1804,20 +1894,35 @@ private fun NovatrixHomeScreen(
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = Color(0xFF10243A),
-                shape = RoundedCornerShape(15.dp)
+                color = Color(0xFF0B2034),
+                shape = RoundedCornerShape(18.dp),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp, Color(0xFF42D7E8).copy(alpha = 0.4f)
+                )
             ) {
                 Column(
-                    modifier = Modifier.padding(13.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.padding(15.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(
-                        if (english) "OPERATIONS CENTER"
-                        else "مركز عمليات الشركة",
-                        color = cyan,
-                        fontWeight = FontWeight.Black,
-                        fontSize = 13.sp
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            if (english) "OPERATIONS CENTER"
+                            else "مركز عمليات الشركة",
+                            color = cyan,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 14.sp
+                        )
+                        Text(
+                            "● LIVE",
+                            color = Color(0xFF65DDA5),
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                     Text(
                         if (english)
                             "Track tasks, agent activity, approvals and executive decisions."
@@ -1829,7 +1934,8 @@ private fun NovatrixHomeScreen(
 
                     OutlinedButton(
                         onClick = onMonitoring,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().height(46.dp),
+                        shape = RoundedCornerShape(12.dp)
                     ) {
                         Text(
                             if (english) "OPEN LIVE MONITOR"
