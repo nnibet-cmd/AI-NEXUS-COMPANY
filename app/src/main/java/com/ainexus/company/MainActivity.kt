@@ -1613,10 +1613,8 @@ private fun NovatrixHomeScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .then(
-                    androidx.compose.foundation.verticalScroll(
-                        androidx.compose.foundation.rememberScrollState()
-                    )
+                .verticalScroll(
+                    androidx.compose.foundation.rememberScrollState()
                 )
                 .padding(horizontal = 15.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(13.dp)
